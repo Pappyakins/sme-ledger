@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#a855f7">
+<title>SME Ledger</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{
+  --bg:#f2f5f9; --card:#ffffff; --text:#141a24; --muted:#6b7280;
+  --primary:#a855f7; --primary-dark:#9333ea; --primary-soft:#f3e8ff;
+  --danger:#ef4444; --danger-soft:#fee2e2; --success:#10b981; --success-soft:#d1fae5;
+  --gold:#b45309; --gold-soft:#fef3c7;
+  --border:#e5e9f0; --radius:16px;
+  --tabbar-h:64px;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1117; --card:#171c26; --text:#eef1f7; --muted:#9aa3b5;
+    --primary:#c084fc; --primary-dark:#a855f7; --primary-soft:#2e1a3d;
+    --danger:#f87171; --danger-soft:#3a1d1d; --success:#34d399; --success-soft:#123b2c;
+    --gold:#fbbf24; --gold-soft:#3d2f10; --border:#262c3b;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg); color:var(--text);
+  min-height:100vh; min-height:100dvh;
+}
+#app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;position:relative;background:var(--bg)}
+header.top{
+  position:sticky;top:0;z-index:20;
+  padding:calc(var(--sat) + 14px) 18px 16px;
+  background:linear-gradient(135deg,var(--primary-dark),var(--primary));
+  color:#fff;border-radius:0 0 24px 24px;
+  box-shadow:0 4px 18px rgba(168,85,247,.35);
+}
+header.top h1{margin:0;font-size:20px;font-weight:700;letter-spacing:.2px;display:flex;align-items:center;gap:10px}
+header.top h1 img{width:38px;height:38px;border-radius:12px;flex:none}
+header.top .sub{margin:4px 0 0;font-size:13px;opacity:.85}
+header.top .hero{font-size:34px;font-weight:800;margin-top:8px;letter-spacing:-.5px}
+main{padding:14px 14px calc(var(--tabbar-h) + var(--sab) + 40px)}
+.tab{display:none}
+.tab.active{display:block;animation:fadein .18s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(20,20,60,.05);
+}
+.card h3{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grow{flex:1}
+button{font-family:inherit}
+.btn{
+  display:block;width:100%;padding:15px;border:none;border-radius:14px;cursor:pointer;
+  background:var(--primary);color:#fff;font-size:16px;font-weight:700;min-height:52px;margin-bottom:12px;
+}
+.btn:active{transform:scale(.98)}
+.btn.secondary{background:var(--primary-soft);color:var(--primary-dark)}
+.btn.danger{background:var(--danger-soft);color:var(--danger)}
+.btn.gold{background:var(--gold-soft);color:var(--gold)}
+.btn.small{padding:10px 14px;min-height:44px;font-size:14px;width:auto;display:inline-block;margin-bottom:0}
+input,select,textarea{
+  width:100%;padding:13px 14px;border:1px solid var(--border);border-radius:12px;
+  font-size:16px;background:var(--card);color:var(--text);font-family:inherit;min-height:50px;
+}
+textarea{min-height:70px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--primary);border-color:var(--primary)}
+label.f{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:12px 0 6px;text-transform:uppercase;letter-spacing:.5px}
+.help{font-size:12.5px;color:var(--muted);margin:8px 0 0;line-height:1.45}
+.help b{color:var(--text)}
+.bd-row{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-bottom:1px dashed var(--border);font-size:14.5px;gap:10px}
+.bd-row:last-child{border-bottom:none}
+.bd-row span{color:var(--muted)}
+.bd-row b{font-variant-numeric:tabular-nums;text-align:right}
+.total-row{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0 2px;font-size:16px}
+.total-row b{font-size:19px;color:var(--primary);font-variant-numeric:tabular-nums}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat-grid>div{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px}
+.stat-grid span{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.stat-grid b{font-size:19px;font-variant-numeric:tabular-nums}
+.stat-grid b.good{color:var(--success)}
+.stat-grid b.bad{color:var(--danger)}
+.stat-grid>div.profit-hero{background:linear-gradient(135deg,var(--primary-dark),var(--primary));color:#fff;border:none}
+.stat-grid>div.profit-hero span{color:rgba(255,255,255,.75)}
+.stat-grid>div.profit-hero b{font-size:24px}
+.tx{
+  display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:13px 14px;margin-bottom:10px;color:var(--text);font-size:15px;
+}
+.tx .nm{font-weight:700}
+.tx .meta{font-size:12.5px;color:var(--muted);margin-top:3px}
+.tx .amt{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tx .amt.in{color:var(--success)}
+.tx .amt.out{color:var(--danger)}
+.tx .acts{display:flex;gap:6px;flex-shrink:0}
+.tx .acts button{border:none;background:var(--primary-soft);color:var(--primary-dark);width:36px;height:36px;border-radius:10px;font-size:15px;cursor:pointer}
+.tx .acts button.del{background:var(--danger-soft);color:var(--danger)}
+.empty{text-align:center;color:var(--muted);padding:36px 16px;font-size:14px}
+.chips{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.chips button{border:1px solid var(--border);background:var(--card);color:var(--muted);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer}
+.chips button.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.locked{border:2px dashed var(--primary);text-align:center;padding:22px 16px}
+.locked .big{font-size:30px}
+.locked h3{color:var(--text);font-size:16px;text-transform:none;letter-spacing:0;margin:8px 0 4px}
+.derived{background:var(--primary-soft);border-radius:10px;padding:10px 12px;font-size:13px;margin-top:8px;color:var(--primary-dark)}
+@media (prefers-color-scheme:dark){.derived{color:var(--primary)}}
+nav.tabs{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:520px;z-index:30;
+  display:flex;background:var(--card);border-top:1px solid var(--border);
+  padding:8px 4px calc(8px + var(--sab));
+}
+nav.tabs button{
+  flex:1;background:none;border:none;color:var(--muted);font-size:11px;font-weight:600;
+  display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;cursor:pointer;min-height:56px;
+}
+nav.tabs button .ico{font-size:22px;line-height:1}
+nav.tabs button.on{color:var(--primary)}
+.toast{
+  position:fixed;left:50%;transform:translateX(-50%) translateY(20px);
+  bottom:calc(var(--tabbar-h) + var(--sab) + 20px);
+  background:#1f2430;color:#fff;padding:12px 20px;border-radius:999px;
+  font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;z-index:60;
+  max-width:90vw;text-align:center;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.jc-foot{text-align:center;font-size:12px;color:#8b93a1;opacity:.8;padding:20px 0 10px;letter-spacing:.3px}
+#selftest{font-size:13px;line-height:1.6;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <h1><img src="logo.png" alt="SME Ledger logo"><span id="hdr-biz">SME Ledger</span></h1>
+    <p class="sub">Sales, expenses &amp; profit for your small business</p>
+    <div class="hero" id="hdr-profit">$0.00</div>
+    <p class="sub" id="hdr-profit-sub">profit this month</p>
+  </header>
+  <main>
+    <!-- ============ DASHBOARD ============ -->
+    <section class="tab active" id="tab-dashboard">
+      <div class="card">
+        <h3>Month</h3>
+        <div class="row">
+          <input type="month" id="dash-month" class="grow">
+          <button class="btn small secondary" id="btn-this-month" type="button">This month</button>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div><span>Revenue</span><b id="st-revenue">$0.00</b></div>
+        <div><span>Expenses</span><b id="st-expenses">$0.00</b></div>
+        <div class="profit-hero"><span>Profit</span><b id="st-profit">$0.00</b></div>
+        <div><span>HST net</span><b id="st-hst">$0.00</b></div>
+      </div>
+      <div class="card">
+        <h3>HST this month</h3>
+        <div class="bd-row"><span>HST collected on sales</span><b id="hst-collected">$0.00</b></div>
+        <div class="bd-row"><span>HST paid on expenses</span><b id="hst-paid">$0.00</b></div>
+        <div class="total-row"><span>Net HST (collected minus paid)</span><b id="hst-net">$0.00</b></div>
+        <p class="help">Net HST is what you would owe, or be owed, for the month if you are HST registered.</p>
+      </div>
+      <div class="card">
+        <h3>All time</h3>
+        <div class="bd-row"><span>Revenue</span><b id="at-revenue">$0.00</b></div>
+        <div class="bd-row"><span>Expenses</span><b id="at-expenses">$0.00</b></div>
+        <div class="total-row"><span>Profit</span><b id="at-profit">$0.00</b></div>
+      </div>
+      <div id="product-card"></div>
+      <div class="card">
+        <h3>Export this month</h3>
+        <button class="btn secondary" id="btn-csv" type="button">Download CSV (this month)</button>
+        <button class="btn" id="btn-month-pdf" type="button">Monthly summary PDF &#11088; Pro</button>
+        <p class="help">CSV is free. The monthly summary PDF is a Pro feature.</p>
+      </div>
+      <div class="card">
+        <h3>Recent transactions</h3>
+        <div id="dash-recent"></div>
+      </div>
+    </section>
+    <!-- ============ ADD ============ -->
+    <section class="tab" id="tab-add">
+      <div class="card">
+        <h3 id="sale-form-title">Add sale</h3>
+        <label class="f" for="s-date">Date</label>
+        <input type="date" id="s-date">
+        <label class="f" for="s-product">Product / item</label>
+        <input type="text" id="s-product" placeholder="e.g. Wooden dollhouse" autocomplete="off">
+        <label class="f" for="s-channel">Channel</label>
+        <select id="s-channel">
+          <option>Marketplace</option>
+          <option>Website</option>
+          <option>In person</option>
+          <option>Other</option>
+        </select>
+        <div class="row2">
+          <div>
+            <label class="f" for="s-amount">Amount (CAD, incl. HST)</label>
+            <input type="number" id="s-amount" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
+          </div>
+          <div>
+            <label class="f" for="s-hst">HST collected</label>
+            <input type="number" id="s-hst" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
+          </div>
+        </div>
+        <button class="btn small secondary" id="btn-calc-sale-hst" type="button">Fill HST at <span class="hst-rate-label">13</span>%</button>
+        <label class="f" for="s-note">Note (optional)</label>
+        <input type="text" id="s-note" placeholder="e.g. Paid by e-transfer" autocomplete="off">
+        <div style="height:12px"></div>
+        <button class="btn" id="btn-save-sale" type="button">Save sale</button>
+        <button class="btn danger" id="btn-cancel-sale-edit" type="button" style="display:none">Cancel edit</button>
+      </div>
+      <div class="card">
+        <h3 id="exp-form-title">Add expense</h3>
+        <label class="f" for="e-date">Date</label>
+        <input type="date" id="e-date">
+        <label class="f" for="e-category">Category</label>
+        <select id="e-category">
+          <option>Materials</option>
+          <option>Fees</option>
+          <option>Shipping</option>
+          <option>Supplies</option>
+          <option>Other</option>
+        </select>
+        <div class="row2">
+          <div>
+            <label class="f" for="e-amount">Amount (CAD, incl. HST)</label>
+            <input type="number" id="e-amount" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
+          </div>
+          <div>
+            <label class="f" for="e-hst">HST paid</label>
+            <input type="number" id="e-hst" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
+          </div>
+        </div>
+        <button class="btn small secondary" id="btn-calc-exp-hst" type="button">Fill HST at <span class="hst-rate-label">13</span>%</button>
+        <label class="f" for="e-product">Product this expense is for (optional)</label>
+        <input type="text" id="e-product" list="product-list" placeholder="e.g. Wooden dollhouse" autocomplete="off">
+        <datalist id="product-list"></datalist>
+        <p class="help">Link an expense to a product and the Pro profit-per-product view can count it. Leave it blank if it is not for one product.</p>
+        <label class="f" for="e-note">Note (optional)</label>
+        <input type="text" id="e-note" placeholder="e.g. Michaels receipt" autocomplete="off">
+        <div style="height:12px"></div>
+        <button class="btn" id="btn-save-expense" type="button">Save expense</button>
+        <button class="btn danger" id="btn-cancel-exp-edit" type="button" style="display:none">Cancel edit</button>
+      </div>
+    </section>
+    <!-- ============ RECORDS ============ -->
+    <section class="tab" id="tab-records">
+      <div class="card">
+        <h3>Records</h3>
+        <div class="chips" id="rec-filter">
+          <button data-f="all" class="on" type="button">All</button>
+          <button data-f="sale" type="button">Sales</button>
+          <button data-f="expense" type="button">Expenses</button>
+        </div>
+        <div class="row">
+          <input type="month" id="rec-month" class="grow">
+          <button class="btn small secondary" id="btn-rec-alltime" type="button">All time</button>
+        </div>
+      </div>
+      <div id="rec-list"></div>
+    </section>
+    <!-- ============ TAX ============ -->
+    <section class="tab" id="tab-tax">
+      <div id="tax-body"></div>
+    </section>
+    <!-- ============ SETTINGS ============ -->
+    <section class="tab" id="tab-settings">
+      <div class="card">
+        <h3>Business</h3>
+        <label class="f" for="set-biz">Business name</label>
+        <input type="text" id="set-biz" autocomplete="off">
+        <label class="f" for="set-hst">HST rate (%)</label>
+        <input type="number" id="set-hst" inputmode="decimal" min="0" max="30" step="0.1">
+        <p class="help">Ontario HST is 13%. Change it if your province or rate is different. Amounts you already saved keep the HST you entered.</p>
+        <div style="height:12px"></div>
+        <button class="btn" id="btn-save-settings" type="button">Save settings</button>
+      </div>
+      <div class="card" id="pro-card">
+        <h3>Pro</h3>
+        <p class="help" id="pro-status" style="margin-top:0"></p>
+        <button class="btn gold" id="btn-buy-pro" type="button">&#11088; Unlock Pro</button>
+        <button class="btn secondary" id="btn-restore-pro" type="button">Restore purchase</button>
+        <button class="btn secondary" id="btn-demo-pro" type="button">Demo unlock (web preview only)</button>
+        <button class="btn danger" id="btn-lock-pro" type="button" style="display:none">Lock Pro again (demo)</button>
+        <p class="help">Pro unlocks the profit-per-product breakdown, monthly summary PDF, and the CRA tax documents pack. On the web, the store purchase is not available yet, it comes with the Android app. The demo unlock above is for preview only and only unlocks Pro on this device.</p>
+      </div>
+      <div class="card">
+        <h3>Your data</h3>
+        <button class="btn secondary" id="btn-export-json" type="button">Download all data (JSON)</button>
+        <button class="btn danger" id="btn-clear-data" type="button">Erase all data</button>
+        <p class="help">Everything is stored only on this device, in your browser. There is no account and nothing is sent anywhere. Erasing cannot be undone, download the JSON first if you want a backup.</p>
+      </div>
+      <div class="card">
+        <h3>About</h3>
+        <p class="help">SME Ledger v1.0. A simple ledger for small businesses: record sales and expenses, see revenue, expenses and profit, and build your CRA tax documents. The tax summary is a document to give to your accountant, it does not file taxes.</p>
+      </div>
+    </section>
+  </main>
+  <div class="toast" id="toast"></div>
+  <nav class="tabs">
+    <button data-tab="dashboard" class="on" type="button"><span class="ico">&#128200;</span>Dashboard</button>
+    <button data-tab="add" type="button"><span class="ico">&#10133;</span>Add</button>
+    <button data-tab="records" type="button"><span class="ico">&#128203;</span>Records</button>
+    <button data-tab="tax" type="button"><span class="ico">&#128184;</span>Tax</button>
+    <button data-tab="settings" type="button"><span class="ico">&#9881;&#65039;</span>Settings</button>
+  </nav>
+  <p class="jc-foot">SME Ledger &middot; by JakinsCraft</p>
+</div>
+<script src="jspdf.umd.min.js"></script>
+<script>
+/* ============================== STATE ============================== */
+const LS_KEY = "smeLedger.v1";
+const PRO_PRODUCT_ID = "sme_ledger_pro";
+const EXP_CATEGORIES = ["Materials", "Fees", "Shipping", "Supplies", "Other"];
+const CHANNELS = ["Marketplace", "Website", "In person", "Other"];
+
+function defaultSettings(){ return { bizName: "My Business", hstRate: 13 }; }
+function defaultState(){ return { settings: defaultSettings(), sales: [], expenses: [], pro: false, seq: 1 }; }
+let S = defaultState();
+
+function load(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      S = Object.assign(defaultState(), d);
+      S.settings = Object.assign(defaultSettings(), d.settings || {});
+      S.sales = Array.isArray(d.sales) ? d.sales : [];
+      S.expenses = Array.isArray(d.expenses) ? d.expenses : [];
+      S.pro = !!d.pro;
+      if(typeof S.seq !== "number" || S.seq < 1) S.seq = 1;
+    }
+  }catch(e){ S = defaultState(); }
+}
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
+
+/* ============================== UTILS ============================== */
+const $ = id => document.getElementById(id);
+function uid(){ return "t" + (S.seq++) + "_" + Date.now().toString(36); }
+function money(n){
+  const v = Number(n || 0);
+  return "$" + v.toLocaleString("en-CA", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+}
+function num(v, dflt){ const n = parseFloat(v); return isFinite(n) ? n : dflt; }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2400); }
+function todayStr(){ const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function monthStr(d){ d = d || new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
+function monthOf(dateStr){ return String(dateStr || "").slice(0, 7); }
+function monthLabel(ym){
+  const y = parseInt(ym.slice(0, 4), 10), m = parseInt(ym.slice(5, 7), 10);
+  const names = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  return names[m - 1] + " " + y;
+}
+function hstPortion(amount, rate){ return Math.max(0, Number(amount || 0)) * Number(rate || 0) / (100 + Number(rate || 0)); }
+function round2(n){ return Math.round((Number(n || 0)) * 100) / 100; }
+
+/* ============================== MATH (pure, testable) ============================== */
+function filterByMonth(list, ym){ return ym ? list.filter(t => monthOf(t.date) === ym) : list.slice(); }
+function sumList(list){ return list.reduce((a, t) => ({ amount: a.amount + num(t.amount, 0), hst: a.hst + num(t.hst, 0) }), { amount: 0, hst: 0 }); }
+/* Totals for a month (ym) or all time (ym null). Amounts are tax-inclusive totals as entered. */
+function totals(st, ym){
+  const s = sumList(filterByMonth(st.sales, ym));
+  const e = sumList(filterByMonth(st.expenses, ym));
+  return {
+    revenue: round2(s.amount), revenueNet: round2(s.amount - s.hst),
+    expenses: round2(e.amount), expensesNet: round2(e.amount - e.hst),
+    profit: round2(s.amount - e.amount), profitNet: round2((s.amount - s.hst) - (e.amount - e.hst)),
+    hstCollected: round2(s.hst), hstPaid: round2(e.hst), netHst: round2(s.hst - e.hst),
+    saleCount: filterByMonth(st.sales, ym).length, expCount: filterByMonth(st.expenses, ym).length
+  };
+}
+/* Profit per product (Pro). Revenue is net of HST; linked expenses are net of HST.
+   Expenses with no product link are never guessed into a product; they are reported separately. */
+function productBreakdown(st, ym){
+  const sales = filterByMonth(st.sales, ym);
+  const exps = filterByMonth(st.expenses, ym);
+  const byName = {};
+  sales.forEach(s => {
+    const name = (s.product || "Unnamed item").trim() || "Unnamed item";
+    byName[name] = byName[name] || { product: name, units: 0, revenue: 0, revenueNet: 0, linkedExpenses: 0, linkedExpensesNet: 0 };
+    byName[name].units += 1;
+    byName[name].revenue = round2(byName[name].revenue + num(s.amount, 0));
+    byName[name].revenueNet = round2(byName[name].revenueNet + num(s.amount, 0) - num(s.hst, 0));
+  });
+  let unlinked = 0, unlinkedNet = 0;
+  exps.forEach(x => {
+    const link = (x.product || "").trim();
+    if(link && byName[link]){
+      byName[link].linkedExpenses = round2(byName[link].linkedExpenses + num(x.amount, 0));
+      byName[link].linkedExpensesNet = round2(byName[link].linkedExpensesNet + num(x.amount, 0) - num(x.hst, 0));
+    }else{
+      unlinked = round2(unlinked + num(x.amount, 0));
+      unlinkedNet = round2(unlinkedNet + num(x.amount, 0) - num(x.hst, 0));
+    }
+  });
+  const rows = Object.values(byName).map(r => ({
+    product: r.product, units: r.units,
+    revenue: r.revenue, revenueNet: r.revenueNet,
+    linkedExpenses: r.linkedExpenses, linkedExpensesNet: r.linkedExpensesNet,
+    profit: round2(r.revenueNet - r.linkedExpensesNet)
+  })).sort((a, b) => b.profit - a.profit);
+  return { rows: rows, unlinked: unlinked, unlinkedNet: unlinkedNet };
+}
+/* Year-end CRA-style summary. Gross sales and expenses are net of HST, as CRA asks on the T2125.
+   Cost of goods sold = Materials expenses (net). Other categories are listed as operating expenses. */
+function taxYear(st, year){
+  const y = String(year);
+  const sales = st.sales.filter(s => String(s.date || "").slice(0, 4) === y);
+  const exps = st.expenses.filter(x => String(x.date || "").slice(0, 4) === y);
+  const s = sumList(sales), e = sumList(exps);
+  const grossSales = round2(s.amount - s.hst);
+  const byCat = {};
+  EXP_CATEGORIES.forEach(c => byCat[c] = 0);
+  exps.forEach(x => {
+    const c = EXP_CATEGORIES.includes(x.category) ? x.category : "Other";
+    byCat[c] = round2(byCat[c] + num(x.amount, 0) - num(x.hst, 0));
+  });
+  const cogs = byCat["Materials"];
+  const grossProfit = round2(grossSales - cogs);
+  let otherExp = 0;
+  EXP_CATEGORIES.forEach(c => { if(c !== "Materials") otherExp = round2(otherExp + byCat[c]); });
+  const netIncome = round2(grossProfit - otherExp);
+  return {
+    year: y, grossSales: grossSales, cogs: cogs, grossProfit: grossProfit,
+    byCategory: byCat, otherExpenses: otherExp, netIncome: netIncome,
+    hstCollected: round2(s.hst), hstPaid: round2(e.hst), netHst: round2(s.hst - e.hst),
+    saleCount: sales.length, expCount: exps.length
+  };
+}
+function csvCell(v){
+  const s = String(v == null ? "" : v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function csvFor(st, ym){
+  const rows = [["Date","Type","Product / Category","Channel","Amount (CAD)","HST (CAD)","Note"]];
+  const txs = filterByMonth(st.sales, ym).map(s => ({ date: s.date, type: "Sale", name: s.product, channel: s.channel || "", amount: num(s.amount, 0), hst: num(s.hst, 0), note: s.note || "" }))
+    .concat(filterByMonth(st.expenses, ym).map(x => ({ date: x.date, type: "Expense", name: x.category, channel: x.product ? ("for " + x.product) : "", amount: num(x.amount, 0), hst: num(x.hst, 0), note: x.note || "" })));
+  txs.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  txs.forEach(t => rows.push([t.date, t.type, t.name, t.channel, t.amount.toFixed(2), t.hst.toFixed(2), t.note]));
+  return rows.map(r => r.map(csvCell).join(",")).join("\r\n");
+}
+function download(filename, text, mime){
+  const blob = new Blob([text], { type: mime || "text/plain" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+}
+function downloadBlob(filename, blob){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+}
+
+/* ============================== PRO ============================== */
+function isPro(){ return !!S.pro; }
+function setPro(v){
+  const was = !!S.pro;
+  S.pro = !!v;
+  save();
+  if(S.pro && !was) toast("\u2b50 Pro unlocked \u2014 thank you!");
+  renderPro();
+  renderAll();
+}
+function proUpsell(feature){
+  toast(feature + " is a Pro feature \u2b50");
+  switchTab("settings");
+  setTimeout(() => { const el = $("pro-card"); if(el) el.scrollIntoView({ behavior: "smooth", block: "center" }); }, 60);
+}
+function renderPro(){
+  const st = $("pro-status"), buy = $("btn-buy-pro"), res = $("btn-restore-pro"), demo = $("btn-demo-pro"), lock = $("btn-lock-pro");
+  if(!st) return;
+  if(isPro()){
+    st.textContent = "\u2b50 Pro is unlocked on this device. Enjoy!";
+    buy.style.display = "none"; res.style.display = "none"; demo.style.display = "none"; lock.style.display = "";
+  }else{
+    st.textContent = "Free plan: ledger, dashboard and CSV export are free. Profit per product, monthly summary PDF and the CRA tax documents pack are Pro.";
+    buy.style.display = ""; res.style.display = ""; demo.style.display = ""; lock.style.display = "none";
+  }
+}
+function buyPro(){ toast("Pro unlock is only available in the app"); }
+function restorePro(){ toast("Nothing to restore in this version"); }
+
+/* ============================== RENDER ============================== */
+let dashMonth = monthStr();
+let recMonth = monthStr();
+let recFilter = "all";
+let editSaleId = null, editExpId = null;
+
+function switchTab(name){
+  document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  document.querySelectorAll("main .tab").forEach(t => t.classList.toggle("active", t.id === "tab-" + name));
+  if(name === "tax") renderTax();
+  window.scrollTo(0, 0);
+}
+function txRow(t, kind){
+  const isSale = kind === "sale";
+  const name = isSale ? t.product : t.category;
+  const meta = isSale
+    ? (t.date + " \u00b7 " + (t.channel || "") + (t.note ? " \u00b7 " + t.note : ""))
+    : (t.date + " \u00b7 " + (t.product ? ("for " + t.product + " \u00b7 ") : "") + (t.note ? t.note : ""));
+  const amt = (isSale ? "+" : "\u2212") + money(t.amount);
+  return '<div class="tx"><div class="grow"><div class="nm">' + esc(name) + '</div><div class="meta">' + esc(meta) + '</div></div>'
+    + '<span class="amt ' + (isSale ? "in" : "out") + '">' + amt + '</span>'
+    + '<span class="acts"><button type="button" onclick="startEdit(\'' + kind + '\',\'' + t.id + '\')" aria-label="Edit">\u270f\ufe0f</button>'
+    + '<button type="button" class="del" onclick="deleteTx(\'' + kind + '\',\'' + t.id + '\')" aria-label="Delete">\u2715</button></span></div>';
+}
+function renderDashboard(){
+  const t = totals(S, dashMonth);
+  const at = totals(S, null);
+  $("dash-month").value = dashMonth;
+  $("hdr-profit").textContent = money(t.profit);
+  $("hdr-profit-sub").textContent = "profit \u00b7 " + monthLabel(dashMonth);
+  $("hdr-biz").textContent = "SME Ledger";
+  $("st-revenue").textContent = money(t.revenue);
+  $("st-expenses").textContent = money(t.expenses);
+  $("st-profit").textContent = money(t.profit);
+  $("st-hst").textContent = money(t.netHst);
+  $("hst-collected").textContent = money(t.hstCollected);
+  $("hst-paid").textContent = money(t.hstPaid);
+  $("hst-net").textContent = money(t.netHst);
+  $("at-revenue").textContent = money(at.revenue);
+  $("at-expenses").textContent = money(at.expenses);
+  $("at-profit").textContent = money(at.profit);
+  // recent
+  const all = S.sales.map(s => ({ kind: "sale", d: s.date, t: s })).concat(S.expenses.map(x => ({ kind: "expense", d: x.date, t: x })));
+  all.sort((a, b) => String(b.d).localeCompare(String(a.d)));
+  const recent = all.slice(0, 5);
+  $("dash-recent").innerHTML = recent.length
+    ? recent.map(r => txRow(r.t, r.kind)).join("")
+    : '<div class="empty">No transactions yet. Add your first sale or expense from the Add tab.</div>';
+  renderProductCard();
+}
+function renderProductCard(){
+  const el = $("product-card");
+  if(!isPro()){
+    el.innerHTML = '<div class="card locked"><div class="big">&#11088;</div><h3>Profit per product \u00b7 Pro</h3>'
+      + '<p class="help">See which products actually make money: revenue minus the expenses linked to each product, and units sold.</p>'
+      + '<div style="height:10px"></div><button class="btn gold" type="button" onclick="proUpsell(\'Profit per product\')">Unlock Pro</button></div>';
+    return;
+  }
+  const pb = productBreakdown(S, dashMonth);
+  if(!pb.rows.length){
+    el.innerHTML = '<div class="card"><h3>Profit per product \u00b7 ' + monthLabel(dashMonth) + '</h3>'
+      + '<div class="empty">No sales in this month yet.</div></div>';
+    return;
+  }
+  let html = '<div class="card"><h3>Profit per product \u00b7 ' + monthLabel(dashMonth) + '</h3>';
+  pb.rows.forEach(r => {
+    html += '<div class="bd-row"><span>' + esc(r.product) + ' \u00b7 ' + r.units + ' sold<br><span style="font-size:12px">Revenue ' + money(r.revenueNet) + ' \u2212 linked expenses ' + money(r.linkedExpensesNet) + '</span></span><b class="' + (r.profit >= 0 ? "" : "") + '">' + money(r.profit) + '</b></div>';
+  });
+  if(pb.unlinked > 0){
+    html += '<p class="help">Expenses not linked to a product (' + money(pb.unlinked) + ' this month) are not counted in any product above. Link an expense to a product when you add it.</p>';
+  }
+  html += '</div>';
+  el.innerHTML = html;
+}
+function renderRecords(){
+  $("rec-month").value = recMonth;
+  document.querySelectorAll("#rec-filter button").forEach(b => b.classList.toggle("on", b.dataset.f === recFilter));
+  let list = [];
+  if(recFilter !== "expense") list = list.concat(filterByMonth(S.sales, recMonth).map(s => ({ kind: "sale", d: s.date, t: s })));
+  if(recFilter !== "sale") list = list.concat(filterByMonth(S.expenses, recMonth).map(x => ({ kind: "expense", d: x.date, t: x })));
+  list.sort((a, b) => String(b.d).localeCompare(String(a.d)));
+  const t = totals(S, recMonth);
+  const sum = recFilter === "sale" ? money(t.revenue) : recFilter === "expense" ? money(t.expenses) : money(t.profit);
+  const sumLabel = recFilter === "sale" ? "Revenue" : recFilter === "expense" ? "Expenses" : "Profit";
+  $("rec-list").innerHTML = (list.length
+    ? '<div class="card"><div class="total-row"><span>' + sumLabel + ' \u00b7 ' + (recMonth ? monthLabel(recMonth) : "All time") + '</span><b>' + sum + '</b></div></div>'
+      + list.map(r => txRow(r.t, r.kind)).join("")
+    : '<div class="card"><div class="empty">No transactions in this period.</div></div>');
+}
+function availableYears(){
+  const ys = new Set();
+  S.sales.forEach(s => ys.add(String(s.date || "").slice(0, 4)));
+  S.expenses.forEach(x => ys.add(String(x.date || "").slice(0, 4)));
+  ys.add(String(new Date().getFullYear()));
+  return Array.from(ys).filter(y => /^\d{4}$/.test(y)).sort().reverse();
+}
+function renderTax(){
+  const el = $("tax-body");
+  if(!isPro()){
+    el.innerHTML = '<div class="card locked"><div class="big">&#128184;</div><h3>CRA tax documents \u00b7 Pro</h3>'
+      + '<p class="help">A year-end pack built from your ledger: gross sales, cost of goods sold, gross profit, expenses by CRA category and net income, laid out like the T2125, plus an HST summary. A document to give to your accountant, it does not file taxes.</p>'
+      + '<div style="height:10px"></div><button class="btn gold" type="button" onclick="proUpsell(\'CRA tax documents\')">Unlock Pro</button></div>'
+      + '<div class="card"><h3>What is in the pack</h3>'
+      + '<div class="bd-row"><span>T2125-style summary</span><b>Year-end</b></div>'
+      + '<div class="bd-row"><span>HST summary</span><b>Collected vs paid</b></div>'
+      + '<div class="bd-row"><span>Format</span><b>PDF</b></div></div>';
+    return;
+  }
+  const years = availableYears();
+  const year = $("tax-year") ? $("tax-year").value : String(new Date().getFullYear());
+  const ty = taxYear(S, year);
+  let opts = years.map(y => '<option value="' + y + '"' + (y === String(year) ? " selected" : "") + '>' + y + '</option>').join("");
+  let html = '<div class="card"><h3>Tax year</h3><select id="tax-year" onchange="renderTax()">' + opts + '</select></div>'
+    + '<div class="card"><h3>T2125-style summary \u00b7 ' + ty.year + '</h3>'
+    + '<p class="help">For ' + esc(S.settings.bizName) + '. Amounts are net of HST, as CRA asks on the T2125 Statement of Business Activities.</p>'
+    + '<div class="bd-row"><span>Gross sales (net of HST)</span><b>' + money(ty.grossSales) + '</b></div>'
+    + '<div class="bd-row"><span>Cost of goods sold (Materials, net)</span><b>\u2212' + money(ty.cogs) + '</b></div>'
+    + '<div class="total-row"><span>Gross profit</span><b>' + money(ty.grossProfit) + '</b></div>'
+    + '<div class="bd-row"><span>Fees</span><b>\u2212' + money(ty.byCategory["Fees"]) + '</b></div>'
+    + '<div class="bd-row"><span>Shipping</span><b>\u2212' + money(ty.byCategory["Shipping"]) + '</b></div>'
+    + '<div class="bd-row"><span>Supplies</span><b>\u2212' + money(ty.byCategory["Supplies"]) + '</b></div>'
+    + '<div class="bd-row"><span>Other</span><b>\u2212' + money(ty.byCategory["Other"]) + '</b></div>'
+    + '<div class="total-row"><span>Net income</span><b>' + money(ty.netIncome) + '</b></div>'
+    + '<p class="help">' + ty.saleCount + ' sales and ' + ty.expCount + ' expenses in ' + ty.year + '. Give this summary to your accountant. It does not file taxes.</p></div>'
+    + '<div class="card"><h3>HST summary \u00b7 ' + ty.year + '</h3>'
+    + '<div class="bd-row"><span>HST collected on sales</span><b>' + money(ty.hstCollected) + '</b></div>'
+    + '<div class="bd-row"><span>HST paid on expenses (ITCs)</span><b>' + money(ty.hstPaid) + '</b></div>'
+    + '<div class="total-row"><span>Net HST</span><b>' + money(ty.netHst) + '</b></div>'
+    + '<p class="help">Net HST is collected minus paid. A positive number is what you would owe CRA for the year, a negative number is a refund, if you are HST registered.</p></div>'
+    + '<div class="card"><h3>Export</h3>'
+    + '<button class="btn" type="button" onclick="exportCraPdf()">Download CRA pack PDF</button>'
+    + '<button class="btn secondary" type="button" onclick="exportTaxCsv()">Download ' + ty.year + ' transactions CSV</button></div>';
+  el.innerHTML = html;
+}
+function renderSettings(){
+  $("set-biz").value = S.settings.bizName;
+  $("set-hst").value = S.settings.hstRate;
+  document.querySelectorAll(".hst-rate-label").forEach(el => el.textContent = S.settings.hstRate);
+  renderPro();
+}
+function renderAll(){
+  renderDashboard();
+  renderRecords();
+  renderSettings();
+  const dl = $("product-list");
+  if(dl){
+    const names = Array.from(new Set(S.sales.map(s => (s.product || "").trim()).filter(Boolean))).sort();
+    dl.innerHTML = names.map(n => '<option value="' + esc(n) + '">').join("");
+  }
+  if($("tab-tax").classList.contains("active")) renderTax();
+}
+
+/* ============================== ADD / EDIT ============================== */
+function resetSaleForm(){
+  editSaleId = null;
+  $("sale-form-title").textContent = "Add sale";
+  $("s-date").value = todayStr(); $("s-product").value = ""; $("s-channel").value = "Marketplace";
+  $("s-amount").value = ""; $("s-hst").value = ""; $("s-note").value = "";
+  $("btn-save-sale").textContent = "Save sale";
+  $("btn-cancel-sale-edit").style.display = "none";
+}
+function resetExpForm(){
+  editExpId = null;
+  $("exp-form-title").textContent = "Add expense";
+  $("e-date").value = todayStr(); $("e-category").value = "Materials";
+  $("e-amount").value = ""; $("e-hst").value = ""; $("e-product").value = ""; $("e-note").value = "";
+  $("btn-save-expense").textContent = "Save expense";
+  $("btn-cancel-exp-edit").style.display = "none";
+}
+function startEdit(kind, id){
+  if(kind === "sale"){
+    const s = S.sales.find(x => x.id === id);
+    if(!s) return;
+    editSaleId = id;
+    $("sale-form-title").textContent = "Edit sale";
+    $("s-date").value = s.date; $("s-product").value = s.product; $("s-channel").value = s.channel || "Marketplace";
+    $("s-amount").value = s.amount; $("s-hst").value = s.hst; $("s-note").value = s.note || "";
+    $("btn-save-sale").textContent = "Save changes";
+    $("btn-cancel-sale-edit").style.display = "";
+  }else{
+    const x = S.expenses.find(v => v.id === id);
+    if(!x) return;
+    editExpId = id;
+    $("exp-form-title").textContent = "Edit expense";
+    $("e-date").value = x.date; $("e-category").value = x.category || "Materials";
+    $("e-amount").value = x.amount; $("e-hst").value = x.hst; $("e-product").value = x.product || ""; $("e-note").value = x.note || "";
+    $("btn-save-expense").textContent = "Save changes";
+    $("btn-cancel-exp-edit").style.display = "";
+  }
+  switchTab("add");
+  window.scrollTo(0, 0);
+}
+function deleteTx(kind, id){
+  const list = kind === "sale" ? S.sales : S.expenses;
+  const t = list.find(x => x.id === id);
+  if(!t) return;
+  const label = kind === "sale" ? t.product : t.category;
+  if(!confirm("Delete this " + kind + " (" + label + ", " + money(t.amount) + ")?")) return;
+  if(kind === "sale") S.sales = S.sales.filter(x => x.id !== id);
+  else S.expenses = S.expenses.filter(x => x.id !== id);
+  save(); renderAll();
+  toast("Deleted");
+}
+function saveSale(){
+  const amount = num($("s-amount").value, NaN);
+  const product = $("s-product").value.trim();
+  const date = $("s-date").value;
+  if(!date){ toast("Pick a date"); return; }
+  if(!product){ toast("Enter the product or item"); return; }
+  if(!isFinite(amount) || amount <= 0){ toast("Enter an amount above $0"); return; }
+  const hst = Math.max(0, num($("s-hst").value, 0));
+  if(editSaleId){
+    const s = S.sales.find(x => x.id === editSaleId);
+    if(s){ s.date = date; s.product = product; s.channel = $("s-channel").value; s.amount = round2(amount); s.hst = round2(hst); s.note = $("s-note").value.trim(); }
+    toast("Sale updated");
+  }else{
+    S.sales.push({ id: uid(), date: date, product: product, channel: $("s-channel").value, amount: round2(amount), hst: round2(hst), note: $("s-note").value.trim() });
+    toast("Sale saved");
+  }
+  save(); resetSaleForm(); renderAll();
+}
+function saveExpense(){
+  const amount = num($("e-amount").value, NaN);
+  const date = $("e-date").value;
+  if(!date){ toast("Pick a date"); return; }
+  if(!isFinite(amount) || amount <= 0){ toast("Enter an amount above $0"); return; }
+  const hst = Math.max(0, num($("e-hst").value, 0));
+  if(editExpId){
+    const x = S.expenses.find(v => v.id === editExpId);
+    if(x){ x.date = date; x.category = $("e-category").value; x.amount = round2(amount); x.hst = round2(hst); x.product = $("e-product").value.trim(); x.note = $("e-note").value.trim(); }
+    toast("Expense updated");
+  }else{
+    S.expenses.push({ id: uid(), date: date, category: $("e-category").value, amount: round2(amount), hst: round2(hst), product: $("e-product").value.trim(), note: $("e-note").value.trim() });
+    toast("Expense saved");
+  }
+  save(); resetExpForm(); renderAll();
+}
+
+/* ============================== PDF EXPORTS (Pro) ============================== */
+function jspdfLib(){ return (window.jspdf && window.jspdf.jsPDF) ? window.jspdf.jsPDF : null; }
+function newDoc(){ const C = jspdfLib(); if(!C){ toast("PDF library did not load"); return null; } return new C({ unit: "pt", format: "a4" }); }
+function pdfHeader(doc, title, sub){
+  doc.setFont("helvetica", "bold"); doc.setFontSize(18);
+  doc.text(title, 40, 50);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(11);
+  doc.setTextColor(107, 114, 128);
+  doc.text(sub, 40, 68);
+  doc.setTextColor(0, 0, 0);
+  doc.setDrawColor(168, 85, 247); doc.setLineWidth(2);
+  doc.line(40, 78, 555, 78);
+  return 100;
+}
+function pdfLine(doc, y, label, value, bold){
+  doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(12);
+  doc.text(label, 40, y);
+  doc.text(value, 555, y, { align: "right" });
+  return y + 22;
+}
+function buildMonthPdf(){
+  const t = totals(S, dashMonth);
+  const doc = newDoc(); if(!doc) return null;
+  let y = pdfHeader(doc, "Monthly Summary", S.settings.bizName + "  \u00b7  " + monthLabel(dashMonth));
+  y = pdfLine(doc, y, "Revenue", money(t.revenue), true);
+  y = pdfLine(doc, y, "Expenses", money(t.expenses));
+  y = pdfLine(doc, y, "Profit", money(t.profit), true);
+  y += 8;
+  y = pdfLine(doc, y, "HST collected on sales", money(t.hstCollected));
+  y = pdfLine(doc, y, "HST paid on expenses", money(t.hstPaid));
+  y = pdfLine(doc, y, "Net HST", money(t.netHst), true);
+  y += 8;
+  doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text("Transactions", 40, y); y += 22;
+  const txs = filterByMonth(S.sales, dashMonth).map(s => ({ date: s.date, label: s.product + " (" + (s.channel || "") + ")", amt: "+" + money(s.amount) }))
+    .concat(filterByMonth(S.expenses, dashMonth).map(x => ({ date: x.date, label: x.category + (x.product ? (" \u00b7 for " + x.product) : ""), amt: "\u2212" + money(x.amount) })));
+  txs.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  doc.setFont("helvetica", "normal"); doc.setFontSize(11);
+  if(!txs.length){ doc.text("No transactions in this month.", 40, y); }
+  txs.forEach(t2 => {
+    if(y > 770){ doc.addPage(); y = 50; }
+    doc.text(t2.date, 40, y);
+    doc.text(t2.label.substring(0, 52), 120, y);
+    doc.text(t2.amt, 555, y, { align: "right" });
+    y += 18;
+  });
+  doc.setFontSize(10); doc.setTextColor(107, 114, 128);
+  doc.text("Generated by SME Ledger \u00b7 All amounts in CAD", 40, 800);
+  return doc;
+}
+function buildCraPdf(){
+  const year = $("tax-year") ? $("tax-year").value : String(new Date().getFullYear());
+  const ty = taxYear(S, year);
+  const doc = newDoc(); if(!doc) return null;
+  let y = pdfHeader(doc, "CRA Tax Summary \u2014 " + ty.year, S.settings.bizName + "  \u00b7  T2125-style summary");
+  doc.setFont("helvetica", "normal"); doc.setFontSize(11); doc.setTextColor(107, 114, 128);
+  doc.text("Amounts are net of HST, as CRA asks on the T2125 Statement of Business Activities.", 40, y); y += 18;
+  doc.setTextColor(0, 0, 0);
+  y = pdfLine(doc, y, "Gross sales (net of HST)", money(ty.grossSales), true);
+  y = pdfLine(doc, y, "Cost of goods sold (Materials, net)", "\u2212" + money(ty.cogs));
+  y = pdfLine(doc, y, "Gross profit", money(ty.grossProfit), true);
+  y += 8;
+  y = pdfLine(doc, y, "Fees", "\u2212" + money(ty.byCategory["Fees"]));
+  y = pdfLine(doc, y, "Shipping", "\u2212" + money(ty.byCategory["Shipping"]));
+  y = pdfLine(doc, y, "Supplies", "\u2212" + money(ty.byCategory["Supplies"]));
+  y = pdfLine(doc, y, "Other", "\u2212" + money(ty.byCategory["Other"]));
+  y = pdfLine(doc, y, "Net income", money(ty.netIncome), true);
+  y += 14;
+  doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text("HST summary \u2014 " + ty.year, 40, y); y += 22;
+  y = pdfLine(doc, y, "HST collected on sales", money(ty.hstCollected));
+  y = pdfLine(doc, y, "HST paid on expenses (ITCs)", money(ty.hstPaid));
+  y = pdfLine(doc, y, "Net HST", money(ty.netHst), true);
+  y += 14;
+  doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(107, 114, 128);
+  doc.text("This is a summary built from your SME Ledger records, to give to your accountant.", 40, y); y += 16;
+  doc.text("It does not file taxes. " + ty.saleCount + " sales and " + ty.expCount + " expenses in " + ty.year + ".", 40, y);
+  doc.text("Generated by SME Ledger \u00b7 All amounts in CAD", 40, 800);
+  return doc;
+}
+function exportMonthPdf(){
+  if(!isPro()){ proUpsell("Monthly summary PDF"); return false; }
+  const doc = buildMonthPdf(); if(!doc) return false;
+  doc.save("sme-ledger-" + dashMonth + "-summary.pdf");
+  toast("Monthly summary PDF downloaded");
+  return true;
+}
+function exportCraPdf(){
+  if(!isPro()){ proUpsell("CRA tax documents"); return false; }
+  const doc = buildCraPdf(); if(!doc) return false;
+  const year = $("tax-year") ? $("tax-year").value : String(new Date().getFullYear());
+  doc.save("sme-ledger-cra-" + year + ".pdf");
+  toast("CRA pack PDF downloaded");
+  return true;
+}
+function exportMonthCsv(){
+  const csv = csvFor(S, dashMonth);
+  download("sme-ledger-" + dashMonth + ".csv", csv, "text/csv");
+  toast("CSV downloaded");
+}
+function exportTaxCsv(){
+  const year = $("tax-year") ? $("tax-year").value : String(new Date().getFullYear());
+  const rows = [["Date","Type","Product / Category","Channel","Amount (CAD)","HST (CAD)","Note"]];
+  const txs = S.sales.filter(s => String(s.date || "").slice(0, 4) === year).map(s => [s.date, "Sale", s.product, s.channel || "", num(s.amount, 0).toFixed(2), num(s.hst, 0).toFixed(2), s.note || ""])
+    .concat(S.expenses.filter(x => String(x.date || "").slice(0, 4) === year).map(x => [x.date, "Expense", x.category, x.product ? ("for " + x.product) : "", num(x.amount, 0).toFixed(2), num(x.hst, 0).toFixed(2), x.note || ""]));
+  txs.sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+  txs.forEach(r => rows.push(r));
+  download("sme-ledger-" + year + ".csv", rows.map(r => r.map(csvCell).join(",")).join("\r\n"), "text/csv");
+  toast("CSV downloaded");
+}
+
+/* ============================== EVENTS & INIT ============================== */
+function wire(){
+  document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+  $("dash-month").addEventListener("change", e => { dashMonth = e.target.value || monthStr(); renderDashboard(); });
+  $("btn-this-month").addEventListener("click", () => { dashMonth = monthStr(); renderDashboard(); });
+  $("rec-month").addEventListener("change", e => { recMonth = e.target.value || monthStr(); renderRecords(); });
+  $("btn-rec-alltime").addEventListener("click", () => { recMonth = null; renderRecords(); });
+  document.querySelectorAll("#rec-filter button").forEach(b => b.addEventListener("click", () => { recFilter = b.dataset.f; renderRecords(); }));
+  $("btn-save-sale").addEventListener("click", saveSale);
+  $("btn-save-expense").addEventListener("click", saveExpense);
+  $("btn-cancel-sale-edit").addEventListener("click", resetSaleForm);
+  $("btn-cancel-exp-edit").addEventListener("click", resetExpForm);
+  $("btn-calc-sale-hst").addEventListener("click", () => {
+    const amt = num($("s-amount").value, 0);
+    $("s-hst").value = hstPortion(amt, S.settings.hstRate).toFixed(2);
+  });
+  $("btn-calc-exp-hst").addEventListener("click", () => {
+    const amt = num($("e-amount").value, 0);
+    $("e-hst").value = hstPortion(amt, S.settings.hstRate).toFixed(2);
+  });
+  $("btn-csv").addEventListener("click", exportMonthCsv);
+  $("btn-month-pdf").addEventListener("click", exportMonthPdf);
+  $("btn-save-settings").addEventListener("click", () => {
+    const name = $("set-biz").value.trim();
+    const rate = num($("set-hst").value, 13);
+    if(name) S.settings.bizName = name;
+    S.settings.hstRate = Math.min(30, Math.max(0, rate));
+    save(); renderAll();
+    toast("Settings saved");
+  });
+  $("btn-buy-pro").addEventListener("click", buyPro);
+  $("btn-restore-pro").addEventListener("click", restorePro);
+  $("btn-demo-pro").addEventListener("click", () => { setPro(true); toast("Demo unlock on \u2014 Pro preview only"); });
+  $("btn-lock-pro").addEventListener("click", () => { setPro(false); toast("Pro locked again"); });
+  $("btn-export-json").addEventListener("click", () => { download("sme-ledger-backup.json", JSON.stringify(S, null, 2), "application/json"); toast("Backup downloaded"); });
+  $("btn-clear-data").addEventListener("click", () => {
+    if(!confirm("Erase ALL sales, expenses and settings? This cannot be undone.")) return;
+    if(!confirm("Are you sure? Download the JSON backup first if you want to keep a copy.")) return;
+    S = defaultState();
+    save(); resetSaleForm(); resetExpForm(); dashMonth = monthStr(); recMonth = monthStr();
+    renderAll(); switchTab("dashboard");
+    toast("All data erased");
+  });
+}
+function init(){
+  load();
+  resetSaleForm();
+  resetExpForm();
+  wire();
+  renderAll();
+  const h = (location.hash || "").replace("#", "");
+  if(["dashboard", "add", "records", "tax", "settings"].includes(h)) switchTab(h);
+  if(new URLSearchParams(location.search).get("selftest") === "1") runSelfTest();
+}
+
+/* ============================== SELF-TEST (?selftest=1) ============================== */
+function runSelfTest(){
+  const out = [];
+  function check(name, cond){ out.push((cond ? "PASS" : "FAIL") + "  " + name); }
+  try{
+    const T = {
+      settings: { bizName: "Test Biz", hstRate: 13 },
+      sales: [
+        { id: "a", date: "2026-11-05", product: "Dollhouse", channel: "Marketplace", amount: 85, hst: 9.78, note: "" },
+        { id: "b", date: "2026-11-12", product: "Dollhouse", channel: "Website", amount: 85, hst: 9.78, note: "" },
+        { id: "c", date: "2026-10-20", product: "Tumbler", channel: "In person", amount: 35, hst: 4.03, note: "" }
+      ],
+      expenses: [
+        { id: "d", date: "2026-11-06", category: "Materials", amount: 40, hst: 4.60, product: "Dollhouse", note: "" },
+        { id: "e", date: "2026-11-07", category: "Fees", amount: 10, hst: 1.15, product: "", note: "" },
+        { id: "f", date: "2026-10-21", category: "Shipping", amount: 5, hst: 0.58, product: "", note: "" }
+      ],
+      pro: false, seq: 100
+    };
+    const nov = totals(T, "2026-11");
+    check("Nov revenue 170", nov.revenue === 170);
+    check("Nov HST collected 19.56", nov.hstCollected === 19.56);
+    check("Nov expenses 50", nov.expenses === 50);
+    check("Nov HST paid 5.75", nov.hstPaid === 5.75);
+    check("Nov profit 120", nov.profit === 120);
+    check("Nov net HST 13.81", nov.netHst === 13.81);
+    const all = totals(T, null);
+    check("All-time revenue 205", all.revenue === 205);
+    check("All-time expenses 55", all.expenses === 55);
+    check("All-time profit 150", all.profit === 150);
+    const pb = productBreakdown(T, "2026-11");
+    check("Dollhouse units 2", pb.rows.length === 1 && pb.rows[0].units === 2);
+    check("Dollhouse revenue net 150.44", pb.rows[0].revenueNet === 150.44);
+    check("Dollhouse linked expenses net 35.40", pb.rows[0].linkedExpensesNet === 35.40);
+    check("Dollhouse profit 115.04", pb.rows[0].profit === 115.04);
+    check("Unlinked expenses net 8.85", pb.unlinkedNet === 8.85);
+    const ty = taxYear(T, 2026);
+    check("T2125 gross sales 181.41", ty.grossSales === 181.41);
+    check("T2125 COGS 35.40", ty.cogs === 35.40);
+    check("T2125 gross profit 146.01", ty.grossProfit === 146.01);
+    check("T2125 net income 132.74", ty.netIncome === 132.74);
+    check("T2125 net HST 17.26", ty.netHst === 17.26);
+    const csv = csvFor(T, "2026-11");
+    const lines = csv.split("\r\n");
+    check("CSV header + 4 rows", lines.length === 5 && lines[0].indexOf("Date,Type") === 0);
+    check("CSV contains Dollhouse", csv.indexOf("Dollhouse") !== -1);
+    check("CSV contains Fees expense", csv.indexOf("Fees") !== -1);
+    check("HST portion 13% of 113 = 13", Math.abs(hstPortion(113, 13) - 13) < 0.001);
+    check("jsPDF loaded", !!jspdfLib());
+    // Pro gate (in-memory only, restores original flag)
+    const origPro = S.pro;
+    S.pro = false;
+    check("Free: isPro false", isPro() === false);
+    renderProductCard();
+    check("Free: product card locked", $("product-card").innerHTML.indexOf("Unlock Pro") !== -1);
+    check("Free: month PDF blocked", exportMonthPdf() === false);
+    S.pro = true;
+    check("Pro: isPro true", isPro() === true);
+    renderTax();
+    check("Pro: tax tab shows summary", $("tax-body").innerHTML.indexOf("T2125-style summary") !== -1);
+    const md = buildMonthPdf();
+    check("Month PDF builds (pages>=1)", !!md && md.getNumberOfPages() >= 1);
+    const cd = buildCraPdf();
+    check("CRA PDF builds (pages>=1)", !!cd && cd.getNumberOfPages() >= 1);
+    S.pro = origPro; save(); renderAll();
+    // DOM / navigation checks
+    check("Tabs exist (5)", document.querySelectorAll("nav.tabs button").length === 5);
+    switchTab("records");
+    check("Records tab activates", $("tab-records").classList.contains("active"));
+    switchTab("settings");
+    check("Settings tab activates", $("tab-settings").classList.contains("active"));
+    switchTab("dashboard");
+    check("Dashboard tab activates", $("tab-dashboard").classList.contains("active"));
+    check("Header renders", !!$("hdr-profit") && !!$("st-revenue"));
+    // UI-level test: drive the real forms, then clean up so the app starts empty
+    resetSaleForm();
+    $("s-date").value = "2026-11-05"; $("s-product").value = "Dollhouse"; $("s-channel").value = "Marketplace";
+    $("s-amount").value = "85"; $("s-hst").value = "9.78"; $("s-note").value = "";
+    saveSale();
+    check("UI: sale saved to state", S.sales.length === 1 && S.sales[0].product === "Dollhouse");
+    dashMonth = "2026-11"; renderDashboard();
+    check("UI: dashboard revenue $85.00", $("st-revenue").textContent === "$85.00");
+    resetExpForm();
+    $("e-date").value = "2026-11-06"; $("e-category").value = "Materials";
+    $("e-amount").value = "40"; $("e-hst").value = "4.60"; $("e-product").value = "Dollhouse";
+    saveExpense();
+    renderDashboard();
+    check("UI: dashboard profit $45.00", $("st-profit").textContent === "$45.00");
+    check("UI: dashboard HST net $5.18", $("st-hst").textContent === "$5.18");
+    check("UI: CSV has header + 2 rows", csvFor(S, "2026-11").split("\r\n").length === 3);
+    S.sales = []; S.expenses = []; save(); renderAll();
+    check("UI: cleanup leaves app empty", S.sales.length === 0 && S.expenses.length === 0);
+  }catch(err){
+    out.push("FAIL  exception: " + err.message);
+  }
+  const fails = out.filter(l => l.indexOf("FAIL") === 0).length;
+  const div = document.createElement("div");
+  div.id = "selftest";
+  div.className = "card";
+  div.innerHTML = "<h3>Self-test</h3>" + esc(out.join("\n")) + "\n" + (fails === 0 ? "SELFTEST PASS" : "SELFTEST FAIL (" + fails + ")");
+  document.querySelector("main").appendChild(div);
+  document.title = fails === 0 ? "SELFTEST PASS" : "SELFTEST FAIL";
+  out.forEach(l => console.log("[selftest] " + l));
+  console.log("[selftest] " + (fails === 0 ? "SELFTEST PASS" : "SELFTEST FAIL"));
+}
+init();
+</script>
+</body>
+</html>
