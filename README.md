@@ -52,6 +52,30 @@ has a clearly marked demo unlock for preview only.
 Open `index.html` in any browser. It works offline from `file://` — the
 PDF library (`jspdf.umd.min.js`) is bundled locally.
 
+## Android
+
+Capacitor 7.6.9 wrap of the same web app. App ID `com.jakinscraft.smeledger`,
+version 1.1.0 (versionCode 1), minSdk 24, targetSdk 36. Launcher icon and
+splash use the SME Ledger artwork.
+
+Build on rserver (Gradle 8.11.1, JDK 21, keystore
+`~/apk-builds/keystore/jakinscraft.keystore`, password from `storepass.txt`):
+
+```sh
+git clone https://github.com/Pappyakins/sme-ledger.git
+cd sme-ledger
+npm install
+npx cap sync
+export KEYSTORE_PASS="$(cat ~/apk-builds/keystore/storepass.txt)"
+cd android && ./gradlew bundleRelease assembleRelease
+```
+
+Release outputs: `android/app/build/outputs/bundle/release/app-release.aab`
+(for Play) and `android/app/build/outputs/apk/release/app-release.apk`
+(universal, for sideloading). The web demo unlock is still in place in the
+APK; Play billing is not wired up yet. The packaged `index.html` is
+byte-identical to the live web build.
+
 ## Self-test
 
 Open `index.html?selftest=1`. It checks the dashboard math, product
