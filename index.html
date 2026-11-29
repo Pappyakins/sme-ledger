@@ -137,6 +137,21 @@ nav.tabs button.on{color:var(--primary)}
 }
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .jc-foot{text-align:center;font-size:12px;color:#8b93a1;opacity:.8;padding:20px 0 10px;letter-spacing:.3px}
+.chart-block{margin-bottom:16px}
+.chart-block:last-child{margin-bottom:0}
+.chart-title{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:0 0 6px}
+canvas.chart{width:100%;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.badge.unpaid{background:var(--gold-soft);color:var(--gold)}
+.badge.paid{background:var(--success-soft);color:var(--success)}
+.badge.overdue{background:var(--danger-soft);color:var(--danger)}
+.inv-item{display:grid;grid-template-columns:1fr 110px 36px;gap:8px;margin-bottom:8px;align-items:center}
+.inv-item input{min-height:46px}
+.inv-item button{border:none;background:var(--danger-soft);color:var(--danger);width:36px;height:46px;border-radius:10px;font-size:15px;cursor:pointer}
+.acct-detail{margin-top:10px;border-top:1px dashed var(--border);padding-top:10px}
+.cust-row{cursor:pointer}
 #selftest{font-size:13px;line-height:1.6;white-space:pre-wrap}
 </style>
 </head>
@@ -165,6 +180,33 @@ nav.tabs button.on{color:var(--primary)}
         <div><span>HST net</span><b id="st-hst">$0.00</b></div>
       </div>
       <div class="card">
+        <h3>Statistics &middot; last 12 months</h3>
+        <div id="charts-body">
+          <div class="chart-block">
+            <div class="chart-title">Revenue vs expenses</div>
+            <canvas class="chart" id="ch-rev-exp" height="190"></canvas>
+            <div class="legend"><span><i style="background:#a855f7"></i>Revenue</span><span><i style="background:#ef4444"></i>Expenses</span></div>
+          </div>
+          <div class="chart-block">
+            <div class="chart-title">Profit trend</div>
+            <canvas class="chart" id="ch-profit" height="170"></canvas>
+          </div>
+          <div class="row2">
+            <div class="chart-block">
+              <div class="chart-title">Sales by channel &middot; <span id="ch-channel-month"></span></div>
+              <canvas class="chart" id="ch-channel" height="170"></canvas>
+              <div class="legend" id="leg-channel"></div>
+            </div>
+            <div class="chart-block">
+              <div class="chart-title">Expenses by category &middot; <span id="ch-cat-month"></span></div>
+              <canvas class="chart" id="ch-cat" height="170"></canvas>
+              <div class="legend" id="leg-cat"></div>
+            </div>
+          </div>
+        </div>
+        <div class="empty" id="charts-empty" style="display:none">No data yet. Add a sale or expense and the charts will fill in.</div>
+      </div>
+      <div class="card">
         <h3>HST this month</h3>
         <div class="bd-row"><span>HST collected on sales</span><b id="hst-collected">$0.00</b></div>
         <div class="bd-row"><span>HST paid on expenses</span><b id="hst-paid">$0.00</b></div>
@@ -176,6 +218,26 @@ nav.tabs button.on{color:var(--primary)}
         <div class="bd-row"><span>Revenue</span><b id="at-revenue">$0.00</b></div>
         <div class="bd-row"><span>Expenses</span><b id="at-expenses">$0.00</b></div>
         <div class="total-row"><span>Profit</span><b id="at-profit">$0.00</b></div>
+      </div>
+      <div class="card">
+        <h3>Cash &amp; bank</h3>
+        <div id="accounts-list"></div>
+        <div id="acct-add">
+          <label class="f" for="acct-name">Add account</label>
+          <div class="row2">
+            <input type="text" id="acct-name" placeholder="e.g. Main bank" autocomplete="off">
+            <select id="acct-type">
+              <option>Bank</option>
+              <option>Cash</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="row2" style="margin-top:8px">
+            <input type="number" id="acct-opening" inputmode="decimal" min="0" step="0.01" placeholder="Opening balance">
+            <button class="btn small" id="btn-add-account" type="button">Add account</button>
+          </div>
+          <p class="help">Balance = opening balance + sales into the account &minus; expenses out of it + adjustments. Pick the account on each sale or expense.</p>
+        </div>
       </div>
       <div id="product-card"></div>
       <div class="card">
@@ -206,6 +268,16 @@ nav.tabs button.on{color:var(--primary)}
         </select>
         <div class="row2">
           <div>
+            <label class="f" for="s-customer">Customer (optional)</label>
+            <select id="s-customer"></select>
+          </div>
+          <div>
+            <label class="f" for="s-account">Account</label>
+            <select id="s-account"></select>
+          </div>
+        </div>
+        <div class="row2">
+          <div>
             <label class="f" for="s-amount">Amount (CAD, incl. HST)</label>
             <input type="number" id="s-amount" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
           </div>
@@ -233,6 +305,8 @@ nav.tabs button.on{color:var(--primary)}
           <option>Supplies</option>
           <option>Other</option>
         </select>
+        <label class="f" for="e-account">Account</label>
+        <select id="e-account"></select>
         <div class="row2">
           <div>
             <label class="f" for="e-amount">Amount (CAD, incl. HST)</label>
@@ -271,6 +345,62 @@ nav.tabs button.on{color:var(--primary)}
       </div>
       <div id="rec-list"></div>
     </section>
+    <!-- ============ INVOICES & CUSTOMERS ============ -->
+    <section class="tab" id="tab-invoices">
+      <div class="card">
+        <h3 id="inv-form-title">New invoice</h3>
+        <label class="f" for="inv-customer">Customer</label>
+        <select id="inv-customer"></select>
+        <div id="inv-new-cust" style="display:none;margin-top:8px">
+          <input type="text" id="inv-cust-name" placeholder="New customer name" autocomplete="off">
+        </div>
+        <div class="row2">
+          <div>
+            <label class="f" for="inv-date">Invoice date</label>
+            <input type="date" id="inv-date">
+          </div>
+          <div>
+            <label class="f" for="inv-due">Due date</label>
+            <input type="date" id="inv-due">
+          </div>
+        </div>
+        <label class="f">Items</label>
+        <div id="inv-items"></div>
+        <button class="btn small secondary" id="btn-add-item" type="button">+ Add item</button>
+        <div class="derived" id="inv-totals">Total $0.00 (HST $0.00)</div>
+        <label class="f" for="inv-note">Note (optional)</label>
+        <input type="text" id="inv-note" placeholder="e.g. Payment by e-transfer" autocomplete="off">
+        <div style="height:12px"></div>
+        <button class="btn" id="btn-save-invoice" type="button">Save invoice</button>
+        <button class="btn danger" id="btn-cancel-inv-edit" type="button" style="display:none">Cancel edit</button>
+        <p class="help">Invoices are free to create and track. Marking one paid records the sale in your ledger. The invoice PDF is a Pro feature.</p>
+      </div>
+      <div class="card">
+        <h3>Invoices</h3>
+        <div class="chips" id="inv-filter">
+          <button data-f="all" class="on" type="button">All</button>
+          <button data-f="unpaid" type="button">Unpaid</button>
+          <button data-f="overdue" type="button">Overdue</button>
+          <button data-f="paid" type="button">Paid</button>
+        </div>
+        <div id="inv-list"></div>
+      </div>
+      <div class="card">
+        <h3>Customers</h3>
+        <div class="row2">
+          <input type="text" id="cust-name" placeholder="Customer name" autocomplete="off">
+          <input type="text" id="cust-phone" placeholder="Phone (optional)" autocomplete="off">
+        </div>
+        <div style="height:8px"></div>
+        <div class="row2">
+          <input type="text" id="cust-email" placeholder="Email (optional)" autocomplete="off">
+          <button class="btn small" id="btn-add-customer" type="button">Add customer</button>
+        </div>
+        <div style="height:12px"></div>
+        <div id="cust-list"></div>
+        <div id="cust-detail"></div>
+      </div>
+    </section>
     <!-- ============ TAX ============ -->
     <section class="tab" id="tab-tax">
       <div id="tax-body"></div>
@@ -304,7 +434,7 @@ nav.tabs button.on{color:var(--primary)}
       </div>
       <div class="card">
         <h3>About</h3>
-        <p class="help">SME Ledger v1.0. A simple ledger for small businesses: record sales and expenses, see revenue, expenses and profit, and build your CRA tax documents. The tax summary is a document to give to your accountant, it does not file taxes.</p>
+        <p class="help">SME Ledger v1.1. A simple ledger for small businesses: record sales and expenses, see revenue, expenses and profit, invoice customers, track cash and bank balances, and build your CRA tax documents. The tax summary is a document to give to your accountant, it does not file taxes.</p>
       </div>
     </section>
   </main>
@@ -313,6 +443,7 @@ nav.tabs button.on{color:var(--primary)}
     <button data-tab="dashboard" class="on" type="button"><span class="ico">&#128200;</span>Dashboard</button>
     <button data-tab="add" type="button"><span class="ico">&#10133;</span>Add</button>
     <button data-tab="records" type="button"><span class="ico">&#128203;</span>Records</button>
+    <button data-tab="invoices" type="button"><span class="ico">&#129534;</span>Invoices</button>
     <button data-tab="tax" type="button"><span class="ico">&#128184;</span>Tax</button>
     <button data-tab="settings" type="button"><span class="ico">&#9881;&#65039;</span>Settings</button>
   </nav>
@@ -327,21 +458,28 @@ const EXP_CATEGORIES = ["Materials", "Fees", "Shipping", "Supplies", "Other"];
 const CHANNELS = ["Marketplace", "Website", "In person", "Other"];
 
 function defaultSettings(){ return { bizName: "My Business", hstRate: 13 }; }
-function defaultState(){ return { settings: defaultSettings(), sales: [], expenses: [], pro: false, seq: 1 }; }
+function defaultAccount(){ return { id: "a1", name: "Cash", type: "Cash", opening: 0, adjustments: [] }; }
+function defaultState(){ return { settings: defaultSettings(), sales: [], expenses: [], pro: false, seq: 1, customers: [], invoices: [], accounts: [defaultAccount()], invSeq: 1 }; }
 let S = defaultState();
 
 function load(){
   try{
     const raw = localStorage.getItem(LS_KEY);
-    if(raw){
-      const d = JSON.parse(raw);
-      S = Object.assign(defaultState(), d);
-      S.settings = Object.assign(defaultSettings(), d.settings || {});
-      S.sales = Array.isArray(d.sales) ? d.sales : [];
-      S.expenses = Array.isArray(d.expenses) ? d.expenses : [];
-      S.pro = !!d.pro;
-      if(typeof S.seq !== "number" || S.seq < 1) S.seq = 1;
-    }
+    if(!raw){ S = defaultState(); return; }
+    const d = JSON.parse(raw);
+    S = Object.assign(defaultState(), d);
+    S.settings = Object.assign(defaultSettings(), d.settings || {});
+    S.sales = Array.isArray(d.sales) ? d.sales : [];
+    S.expenses = Array.isArray(d.expenses) ? d.expenses : [];
+    S.pro = !!d.pro;
+    if(typeof S.seq !== "number" || S.seq < 1) S.seq = 1;
+    // v1.1 migration: older saved data has no customers, invoices or accounts.
+    S.customers = Array.isArray(d.customers) ? d.customers : [];
+    S.invoices = Array.isArray(d.invoices) ? d.invoices : [];
+    S.accounts = Array.isArray(d.accounts) ? d.accounts : [];
+    if(!S.accounts.length) S.accounts = [defaultAccount()];
+    S.accounts.forEach(a => { if(!Array.isArray(a.adjustments)) a.adjustments = []; });
+    if(typeof S.invSeq !== "number" || S.invSeq < 1) S.invSeq = 1;
   }catch(e){ S = defaultState(); }
 }
 function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
@@ -440,6 +578,85 @@ function taxYear(st, year){
     saleCount: sales.length, expCount: exps.length
   };
 }
+/* ============================== CHART DATA (pure) ============================== */
+function shortMonthLabel(ym){
+  const m = parseInt(ym.slice(5, 7), 10);
+  return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m - 1];
+}
+function last12Months(refDate){
+  const out = [];
+  const d = refDate ? new Date(refDate) : new Date();
+  for(let i = 11; i >= 0; i--){
+    const m = new Date(d.getFullYear(), d.getMonth() - i, 1);
+    out.push({ ym: monthStr(m), label: shortMonthLabel(monthStr(m)) });
+  }
+  return out;
+}
+/* Revenue, expenses and profit for each of the last 12 months, oldest first. */
+function monthlySeries(st, refDate){
+  return last12Months(refDate).map(m => {
+    const t = totals(st, m.ym);
+    return { ym: m.ym, label: m.label, revenue: t.revenue, expenses: t.expenses, profit: t.profit };
+  });
+}
+function channelTotals(st, ym){
+  const by = {};
+  CHANNELS.forEach(c => by[c] = 0);
+  filterByMonth(st.sales, ym).forEach(s => {
+    const c = CHANNELS.includes(s.channel) ? s.channel : "Other";
+    by[c] = round2(by[c] + num(s.amount, 0));
+  });
+  return CHANNELS.map(c => ({ label: c, value: by[c] })).filter(r => r.value > 0);
+}
+function categoryTotals(st, ym){
+  const by = {};
+  EXP_CATEGORIES.forEach(c => by[c] = 0);
+  filterByMonth(st.expenses, ym).forEach(x => {
+    const c = EXP_CATEGORIES.includes(x.category) ? x.category : "Other";
+    by[c] = round2(by[c] + num(x.amount, 0));
+  });
+  return EXP_CATEGORIES.map(c => ({ label: c, value: by[c] })).filter(r => r.value > 0);
+}
+
+/* ============================== INVOICES / CUSTOMERS / ACCOUNTS (pure) ============================== */
+function nextInvoiceNumber(st){ return "INV-" + String(st.invSeq || 1).padStart(4, "0"); }
+function invoiceTotals(inv, rate){
+  let amount = 0, hst = 0;
+  (inv.items || []).forEach(it => {
+    amount = round2(amount + num(it.amount, 0));
+    hst = round2(hst + hstPortion(num(it.amount, 0), rate));
+  });
+  return { amount: amount, hst: hst };
+}
+function invoiceStatus(inv, todayStrVal){
+  if(inv.paid) return "paid";
+  const today = todayStrVal || todayStr();
+  if(inv.dueDate && inv.dueDate < today) return "overdue";
+  return "unpaid";
+}
+function customerName(st, customerId){
+  if(!customerId) return "";
+  const c = st.customers.find(x => x.id === customerId);
+  return c ? c.name : "";
+}
+function customerTotals(st, customerId, rate){
+  let revenue = 0, outstanding = 0, paidInvoices = 0;
+  st.sales.forEach(s => { if(s.customerId === customerId) revenue = round2(revenue + num(s.amount, 0)); });
+  st.invoices.forEach(inv => {
+    if(inv.customerId !== customerId) return;
+    const t = invoiceTotals(inv, rate);
+    if(inv.paid) paidInvoices = round2(paidInvoices + t.amount);
+    else outstanding = round2(outstanding + t.amount);
+  });
+  return { revenue: revenue, outstanding: outstanding, paidInvoices: paidInvoices };
+}
+function accountBalance(st, acct){
+  let bal = num(acct.opening, 0);
+  st.sales.forEach(s => { if(s.accountId === acct.id) bal = round2(bal + num(s.amount, 0)); });
+  st.expenses.forEach(x => { if(x.accountId === acct.id) bal = round2(bal - num(x.amount, 0)); });
+  (acct.adjustments || []).forEach(a => { bal = round2(bal + num(a.amount, 0)); });
+  return bal;
+}
 function csvCell(v){
   const s = String(v == null ? "" : v);
   return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
@@ -507,6 +724,8 @@ function switchTab(name){
   document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   document.querySelectorAll("main .tab").forEach(t => t.classList.toggle("active", t.id === "tab-" + name));
   if(name === "tax") renderTax();
+  if(name === "invoices"){ renderInvoices(); renderCustomers(); }
+  if(name === "dashboard") drawCharts();
   window.scrollTo(0, 0);
 }
 function txRow(t, kind){
@@ -520,6 +739,149 @@ function txRow(t, kind){
     + '<span class="amt ' + (isSale ? "in" : "out") + '">' + amt + '</span>'
     + '<span class="acts"><button type="button" onclick="startEdit(\'' + kind + '\',\'' + t.id + '\')" aria-label="Edit">\u270f\ufe0f</button>'
     + '<button type="button" class="del" onclick="deleteTx(\'' + kind + '\',\'' + t.id + '\')" aria-label="Delete">\u2715</button></span></div>';
+}
+/* ============================== CHARTS (canvas, no dependencies) ============================== */
+const CHART_COLORS = ["#a855f7", "#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#14b8a6", "#ec4899", "#6366f1"];
+function setupCanvas(cv){
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth || 300;
+  const h = parseInt(cv.getAttribute("height"), 10) || 180;
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(h * dpr);
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx: ctx, w: w, h: h };
+}
+function niceMax(v){
+  if(v <= 0) return 10;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  const n = v / p;
+  const m = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
+  return m * p;
+}
+function drawAxes(ctx, w, h, max, pad){
+  ctx.strokeStyle = "rgba(107,114,128,.35)";
+  ctx.fillStyle = "#6b7280";
+  ctx.font = "11px sans-serif";
+  ctx.lineWidth = 1;
+  ctx.textAlign = "left";
+  for(let i = 0; i <= 4; i++){
+    const y = pad.t + (h - pad.t - pad.b) * (1 - i / 4);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    const val = max * i / 4;
+    ctx.fillText(val >= 1000 ? "$" + (val / 1000).toFixed(1) + "k" : "$" + Math.round(val), 2, y + 4);
+  }
+}
+function drawBarChart(cv, series){
+  const g = setupCanvas(cv), ctx = g.ctx, w = g.w, h = g.h;
+  const pad = { l: 44, r: 8, t: 10, b: 20 };
+  const max = niceMax(Math.max.apply(null, series.map(s => Math.max(s.revenue, s.expenses)).concat([0])));
+  drawAxes(ctx, w, h, max, pad);
+  const slot = (w - pad.l - pad.r) / series.length;
+  const bw = Math.max(3, Math.min(14, (slot - 6) / 2));
+  series.forEach((s, i) => {
+    const x0 = pad.l + i * slot + (slot - bw * 2 - 2) / 2;
+    const rh = (h - pad.t - pad.b) * s.revenue / max;
+    const eh = (h - pad.t - pad.b) * s.expenses / max;
+    ctx.fillStyle = "#a855f7";
+    ctx.fillRect(x0, h - pad.b - rh, bw, rh);
+    ctx.fillStyle = "#ef4444";
+    ctx.fillRect(x0 + bw + 2, h - pad.b - eh, bw, eh);
+    if(i % 2 === 0 || series.length <= 6){
+      ctx.fillStyle = "#6b7280"; ctx.font = "10px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(s.label, pad.l + i * slot + slot / 2, h - 6);
+    }
+  });
+}
+function drawLineChart(cv, series){
+  const g = setupCanvas(cv), ctx = g.ctx, w = g.w, h = g.h;
+  const pad = { l: 44, r: 10, t: 10, b: 20 };
+  const vals = series.map(s => s.profit);
+  let lo = Math.min.apply(null, vals.concat([0]));
+  let hi = Math.max.apply(null, vals.concat([0]));
+  if(hi - lo < 10){ hi = lo + 10; }
+  const yOf = v => pad.t + (h - pad.t - pad.b) * (1 - (v - lo) / (hi - lo));
+  ctx.strokeStyle = "rgba(107,114,128,.35)";
+  ctx.fillStyle = "#6b7280"; ctx.font = "11px sans-serif"; ctx.textAlign = "left";
+  for(let i = 0; i <= 3; i++){
+    const v = lo + (hi - lo) * i / 3;
+    const y = yOf(v);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.fillText(v >= 1000 || v <= -1000 ? "$" + (v / 1000).toFixed(1) + "k" : "$" + Math.round(v), 2, y + 4);
+  }
+  const zeroY = yOf(0);
+  ctx.strokeStyle = "rgba(107,114,128,.6)";
+  ctx.beginPath(); ctx.moveTo(pad.l, zeroY); ctx.lineTo(w - pad.r, zeroY); ctx.stroke();
+  const xOf = i => pad.l + (w - pad.l - pad.r) * (series.length === 1 ? 0.5 : i / (series.length - 1));
+  ctx.strokeStyle = "#10b981"; ctx.lineWidth = 2.5; ctx.lineJoin = "round";
+  ctx.beginPath();
+  series.forEach((s, i) => { if(i === 0) ctx.moveTo(xOf(i), yOf(s.profit)); else ctx.lineTo(xOf(i), yOf(s.profit)); });
+  ctx.stroke();
+  series.forEach((s, i) => {
+    ctx.fillStyle = s.profit >= 0 ? "#10b981" : "#ef4444";
+    ctx.beginPath(); ctx.arc(xOf(i), yOf(s.profit), 3.5, 0, Math.PI * 2); ctx.fill();
+    if(i % 2 === 0 || series.length <= 6){
+      ctx.fillStyle = "#6b7280"; ctx.font = "10px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(s.label, xOf(i), h - 6);
+    }
+  });
+}
+function drawDonut(cv, entries){
+  const g = setupCanvas(cv), ctx = g.ctx, w = g.w, h = g.h;
+  const total = entries.reduce((a, e) => a + e.value, 0);
+  const cx = w / 2, cy = h / 2, r = Math.min(w, h) / 2 - 8, inner = r * 0.62;
+  let a0 = -Math.PI / 2;
+  entries.forEach((e, i) => {
+    const a1 = a0 + (e.value / total) * Math.PI * 2;
+    ctx.fillStyle = CHART_COLORS[i % CHART_COLORS.length];
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, a0, a1); ctx.closePath(); ctx.fill();
+    a0 = a1;
+  });
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--card").trim() || "#fff";
+  ctx.beginPath(); ctx.arc(cx, cy, inner, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#141a24";
+  if(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ctx.fillStyle = "#eef1f7";
+  ctx.font = "bold 15px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(money(total), cx, cy);
+  ctx.textBaseline = "alphabetic";
+}
+function renderLegend(el, entries){
+  el.innerHTML = entries.map((e, i) =>
+    '<span><i style="background:' + CHART_COLORS[i % CHART_COLORS.length] + '"></i>' + esc(e.label) + ' ' + money(e.value) + '</span>'
+  ).join("");
+}
+function drawCharts(){
+  const series = monthlySeries(S);
+  const hasSeries = series.some(s => s.revenue > 0 || s.expenses > 0);
+  const ch = channelTotals(S, dashMonth);
+  const ct = categoryTotals(S, dashMonth);
+  const hasAny = hasSeries || ch.length > 0 || ct.length > 0;
+  $("charts-body").style.display = hasAny ? "" : "none";
+  $("charts-empty").style.display = hasAny ? "none" : "";
+  if(!hasAny) return;
+  $("ch-channel-month").textContent = monthLabel(dashMonth);
+  $("ch-cat-month").textContent = monthLabel(dashMonth);
+  drawBarChart($("ch-rev-exp"), series);
+  drawLineChart($("ch-profit"), series);
+  if(ch.length){
+    drawDonut($("ch-channel"), ch);
+    renderLegend($("leg-channel"), ch);
+  }else{
+    const g = setupCanvas($("ch-channel"));
+    g.ctx.fillStyle = "#6b7280"; g.ctx.font = "13px sans-serif"; g.ctx.textAlign = "center";
+    g.ctx.fillText("No sales in " + monthLabel(dashMonth), g.w / 2, g.h / 2);
+    $("leg-channel").innerHTML = "";
+  }
+  if(ct.length){
+    drawDonut($("ch-cat"), ct);
+    renderLegend($("leg-cat"), ct);
+  }else{
+    const g = setupCanvas($("ch-cat"));
+    g.ctx.fillStyle = "#6b7280"; g.ctx.font = "13px sans-serif"; g.ctx.textAlign = "center";
+    g.ctx.fillText("No expenses in " + monthLabel(dashMonth), g.w / 2, g.h / 2);
+    $("leg-cat").innerHTML = "";
+  }
 }
 function renderDashboard(){
   const t = totals(S, dashMonth);
@@ -546,6 +908,77 @@ function renderDashboard(){
     ? recent.map(r => txRow(r.t, r.kind)).join("")
     : '<div class="empty">No transactions yet. Add your first sale or expense from the Add tab.</div>';
   renderProductCard();
+  renderAccounts();
+  drawCharts();
+}
+function refreshTxSelects(){
+  const custOpts = '<option value="">No customer</option>' + S.customers.map(c => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join("");
+  const sc = $("s-customer");
+  const keepCust = sc.value;
+  sc.innerHTML = custOpts;
+  if(S.customers.some(c => c.id === keepCust)) sc.value = keepCust;
+  const acctOpts = S.accounts.map(a => '<option value="' + a.id + '">' + esc(a.name) + '</option>').join("");
+  const sa = $("s-account"), ea = $("e-account");
+  const keepSa = sa.value, keepEa = ea.value;
+  sa.innerHTML = acctOpts; ea.innerHTML = acctOpts;
+  if(S.accounts.some(a => a.id === keepSa)) sa.value = keepSa;
+  if(S.accounts.some(a => a.id === keepEa)) ea.value = keepEa;
+  const ic = $("inv-customer");
+  const keepIc = ic.value;
+  ic.innerHTML = '<option value="">No customer</option>' + S.customers.map(c => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join("") + '<option value="__new">+ New customer</option>';
+  if(keepIc && (S.customers.some(c => c.id === keepIc) || keepIc === "__new")) ic.value = keepIc;
+  $("inv-new-cust").style.display = ic.value === "__new" ? "" : "none";
+}
+let openAcctId = null;
+function renderAccounts(){
+  const el = $("accounts-list");
+  if(!S.accounts.length){ el.innerHTML = '<div class="empty">No accounts yet.</div>'; return; }
+  let html = "";
+  S.accounts.forEach(a => {
+    const bal = accountBalance(S, a);
+    const open = openAcctId === a.id;
+    html += '<div class="bd-row acct-row" onclick="toggleAccount(\'' + a.id + '\')"><span>' + esc(a.name) + ' \u00b7 ' + esc(a.type) + '</span><b>' + money(bal) + '</b></div>';
+    if(open){
+      const ins = S.sales.filter(s => s.accountId === a.id).reduce((t, s) => t + num(s.amount, 0), 0);
+      const outs = S.expenses.filter(x => x.accountId === a.id).reduce((t, x) => t + num(x.amount, 0), 0);
+      html += '<div class="acct-detail" id="acct-detail-' + a.id + '">'
+        + '<div class="bd-row"><span>Opening balance</span><b>' + money(a.opening) + '</b></div>'
+        + '<div class="bd-row"><span>Sales in</span><b>+' + money(ins) + '</b></div>'
+        + '<div class="bd-row"><span>Expenses out</span><b>\u2212' + money(outs) + '</b></div>'
+        + '<div class="row2" style="margin-top:8px">'
+        + '<input type="number" id="adj-amt-' + a.id + '" inputmode="decimal" step="0.01" placeholder="Amount">'
+        + '<input type="text" id="adj-note-' + a.id + '" placeholder="Note (optional)" autocomplete="off">'
+        + '</div><div class="row2" style="margin-top:8px">'
+        + '<button class="btn small" type="button" onclick="adjustAccount(\'' + a.id + '\', 1)">Add money</button>'
+        + '<button class="btn small secondary" type="button" onclick="adjustAccount(\'' + a.id + '\', -1)">Take money out</button>'
+        + '</div>'
+        + '<div style="height:8px"></div>'
+        + '<button class="btn small danger" type="button" onclick="deleteAccount(\'' + a.id + '\')">Delete account</button>'
+        + '</div>';
+    }
+  });
+  el.innerHTML = html;
+}
+function toggleAccount(id){ openAcctId = openAcctId === id ? null : id; renderAccounts(); }
+function adjustAccount(id, sign){
+  const a = S.accounts.find(x => x.id === id);
+  if(!a) return;
+  const amt = num($("adj-amt-" + id).value, NaN);
+  if(!isFinite(amt) || amt <= 0){ toast("Enter an amount above $0"); return; }
+  a.adjustments.push({ id: uid(), date: todayStr(), amount: round2(sign * amt), note: ($("adj-note-" + id).value || "").trim() });
+  save(); renderAll();
+  toast(sign > 0 ? "Money added" : "Money taken out");
+}
+function deleteAccount(id){
+  const a = S.accounts.find(x => x.id === id);
+  if(!a) return;
+  const linked = S.sales.some(s => s.accountId === id) || S.expenses.some(x => x.accountId === id);
+  if(linked){ toast("That account has sales or expenses on it, move them first"); return; }
+  if(S.accounts.length <= 1){ toast("Keep at least one account"); return; }
+  if(!confirm("Delete account " + a.name + "?")) return;
+  S.accounts = S.accounts.filter(x => x.id !== id);
+  save(); renderAll();
+  toast("Account deleted");
 }
 function renderProductCard(){
   const el = $("product-card");
@@ -585,6 +1018,95 @@ function renderRecords(){
     ? '<div class="card"><div class="total-row"><span>' + sumLabel + ' \u00b7 ' + (recMonth ? monthLabel(recMonth) : "All time") + '</span><b>' + sum + '</b></div></div>'
       + list.map(r => txRow(r.t, r.kind)).join("")
     : '<div class="card"><div class="empty">No transactions in this period.</div></div>');
+}
+let invFilter = "all";
+let editInvId = null;
+let openCustId = null;
+function renderInvoices(){
+  document.querySelectorAll("#inv-filter button").forEach(b => b.classList.toggle("on", b.dataset.f === invFilter));
+  const today = todayStr();
+  let list = S.invoices.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  if(invFilter !== "all") list = list.filter(inv => invoiceStatus(inv, today) === invFilter);
+  const el = $("inv-list");
+  if(!list.length){
+    el.innerHTML = '<div class="empty">No invoices yet. Create one above and mark it paid when the money comes in.</div>';
+    return;
+  }
+  el.innerHTML = list.map(inv => {
+    const t = invoiceTotals(inv, S.settings.hstRate);
+    const st = invoiceStatus(inv, today);
+    const badge = st === "paid" ? '<span class="badge paid">Paid</span>' : st === "overdue" ? '<span class="badge overdue">Overdue</span>' : '<span class="badge unpaid">Unpaid</span>';
+    const cust = inv.customerId ? customerName(S, inv.customerId) : (inv.customerName || "No customer");
+    const meta = inv.date + " \u00b7 due " + (inv.dueDate || "\u2014") + (inv.note ? " \u00b7 " + inv.note : "");
+    let acts = "";
+    if(inv.paid){
+      acts += '<button type="button" onclick="markInvoicePaid(\'' + inv.id + '\', false)" aria-label="Mark unpaid">\u21a9\ufe0f</button>';
+    }else{
+      acts += '<button type="button" onclick="markInvoicePaid(\'' + inv.id + '\', true)" aria-label="Mark paid">\u2713</button>';
+      acts += '<button type="button" onclick="startEditInvoice(\'' + inv.id + '\')" aria-label="Edit">\u270f\ufe0f</button>';
+    }
+    acts += '<button type="button" onclick="exportInvoicePdf(\'' + inv.id + '\')" aria-label="PDF">\u2b07\ufe0f</button>';
+    acts += '<button type="button" class="del" onclick="deleteInvoice(\'' + inv.id + '\')" aria-label="Delete">\u2715</button>';
+    return '<div class="tx"><div class="grow"><div class="nm">' + esc(inv.number) + ' \u00b7 ' + esc(cust) + ' ' + badge + '</div><div class="meta">' + esc(meta) + '</div></div>'
+      + '<span class="amt">' + money(t.amount) + '</span>'
+      + '<span class="acts">' + acts + '</span></div>';
+  }).join("");
+}
+function renderCustomers(){
+  const el = $("cust-list");
+  if(!S.customers.length){
+    el.innerHTML = '<div class="empty">No customers yet. Add one above, or pick \u201cNew customer\u201d on an invoice.</div>';
+    $("cust-detail").innerHTML = "";
+    return;
+  }
+  const sorted = S.customers.slice().sort((a, b) => a.name.localeCompare(b.name));
+  el.innerHTML = sorted.map(c => {
+    const t = customerTotals(S, c.id, S.settings.hstRate);
+    return '<div class="bd-row cust-row" onclick="toggleCustomer(\'' + c.id + '\')"><span>' + esc(c.name)
+      + (c.phone ? '<br><span style="font-size:12px">' + esc(c.phone) + '</span>' : '')
+      + '</span><b>' + money(t.revenue) + ' in \u00b7 ' + money(t.outstanding) + ' owed</b></div>';
+  }).join("");
+  renderCustomerDetail();
+}
+function renderCustomerDetail(){
+  const el = $("cust-detail");
+  if(!openCustId){ el.innerHTML = ""; return; }
+  const c = S.customers.find(x => x.id === openCustId);
+  if(!c){ openCustId = null; el.innerHTML = ""; return; }
+  const t = customerTotals(S, c.id, S.settings.hstRate);
+  const sales = S.sales.filter(s => s.customerId === c.id).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const invs = S.invoices.filter(i => i.customerId === c.id).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  let html = '<div class="card" style="margin-top:12px"><h3>' + esc(c.name) + '</h3>'
+    + (c.email ? '<p class="help" style="margin-top:0">' + esc(c.email) + '</p>' : "")
+    + '<div class="bd-row"><span>Sales revenue</span><b>' + money(t.revenue) + '</b></div>'
+    + '<div class="bd-row"><span>Paid invoices</span><b>' + money(t.paidInvoices) + '</b></div>'
+    + '<div class="bd-row"><span>Outstanding</span><b>' + money(t.outstanding) + '</b></div>';
+  if(sales.length){
+    html += '<div class="chart-title" style="margin-top:12px">Sales</div>';
+    sales.forEach(s => { html += '<div class="bd-row"><span>' + esc(s.date) + ' \u00b7 ' + esc(s.product) + '</span><b>' + money(s.amount) + '</b></div>'; });
+  }
+  if(invs.length){
+    html += '<div class="chart-title" style="margin-top:12px">Invoices</div>';
+    invs.forEach(inv => {
+      const it = invoiceTotals(inv, S.settings.hstRate);
+      html += '<div class="bd-row"><span>' + esc(inv.number) + ' \u00b7 ' + invoiceStatus(inv) + '</span><b>' + money(it.amount) + '</b></div>';
+    });
+  }
+  if(!sales.length && !invs.length) html += '<div class="empty">No sales or invoices for this customer yet.</div>';
+  html += '<div style="height:10px"></div><button class="btn small danger" type="button" onclick="deleteCustomer(\'' + c.id + '\')">Delete customer</button></div>';
+  el.innerHTML = html;
+}
+function toggleCustomer(id){ openCustId = openCustId === id ? null : id; renderCustomers(); }
+function deleteCustomer(id){
+  const c = S.customers.find(x => x.id === id);
+  if(!c) return;
+  const linked = S.sales.some(s => s.customerId === id) || S.invoices.some(i => i.customerId === id);
+  if(linked){ toast("That customer has sales or invoices, so they cannot be deleted"); return; }
+  if(!confirm("Delete customer " + c.name + "?")) return;
+  S.customers = S.customers.filter(x => x.id !== id);
+  if(openCustId === id) openCustId = null;
+  save(); renderAll();
+  toast("Customer deleted");
 }
 function availableYears(){
   const ys = new Set();
@@ -640,7 +1162,10 @@ function renderSettings(){
 function renderAll(){
   renderDashboard();
   renderRecords();
+  renderInvoices();
+  renderCustomers();
   renderSettings();
+  refreshTxSelects();
   const dl = $("product-list");
   if(dl){
     const names = Array.from(new Set(S.sales.map(s => (s.product || "").trim()).filter(Boolean))).sort();
@@ -655,6 +1180,8 @@ function resetSaleForm(){
   $("sale-form-title").textContent = "Add sale";
   $("s-date").value = todayStr(); $("s-product").value = ""; $("s-channel").value = "Marketplace";
   $("s-amount").value = ""; $("s-hst").value = ""; $("s-note").value = "";
+  refreshTxSelects();
+  $("s-customer").value = ""; $("s-account").value = S.accounts.length ? S.accounts[0].id : "";
   $("btn-save-sale").textContent = "Save sale";
   $("btn-cancel-sale-edit").style.display = "none";
 }
@@ -663,6 +1190,8 @@ function resetExpForm(){
   $("exp-form-title").textContent = "Add expense";
   $("e-date").value = todayStr(); $("e-category").value = "Materials";
   $("e-amount").value = ""; $("e-hst").value = ""; $("e-product").value = ""; $("e-note").value = "";
+  refreshTxSelects();
+  $("e-account").value = S.accounts.length ? S.accounts[0].id : "";
   $("btn-save-expense").textContent = "Save expense";
   $("btn-cancel-exp-edit").style.display = "none";
 }
@@ -674,6 +1203,8 @@ function startEdit(kind, id){
     $("sale-form-title").textContent = "Edit sale";
     $("s-date").value = s.date; $("s-product").value = s.product; $("s-channel").value = s.channel || "Marketplace";
     $("s-amount").value = s.amount; $("s-hst").value = s.hst; $("s-note").value = s.note || "";
+    refreshTxSelects();
+    $("s-customer").value = s.customerId || ""; $("s-account").value = s.accountId || (S.accounts.length ? S.accounts[0].id : "");
     $("btn-save-sale").textContent = "Save changes";
     $("btn-cancel-sale-edit").style.display = "";
   }else{
@@ -683,6 +1214,8 @@ function startEdit(kind, id){
     $("exp-form-title").textContent = "Edit expense";
     $("e-date").value = x.date; $("e-category").value = x.category || "Materials";
     $("e-amount").value = x.amount; $("e-hst").value = x.hst; $("e-product").value = x.product || ""; $("e-note").value = x.note || "";
+    refreshTxSelects();
+    $("e-account").value = x.accountId || (S.accounts.length ? S.accounts[0].id : "");
     $("btn-save-expense").textContent = "Save changes";
     $("btn-cancel-exp-edit").style.display = "";
   }
@@ -710,10 +1243,10 @@ function saveSale(){
   const hst = Math.max(0, num($("s-hst").value, 0));
   if(editSaleId){
     const s = S.sales.find(x => x.id === editSaleId);
-    if(s){ s.date = date; s.product = product; s.channel = $("s-channel").value; s.amount = round2(amount); s.hst = round2(hst); s.note = $("s-note").value.trim(); }
+    if(s){ s.date = date; s.product = product; s.channel = $("s-channel").value; s.amount = round2(amount); s.hst = round2(hst); s.note = $("s-note").value.trim(); s.customerId = $("s-customer").value || ""; s.accountId = $("s-account").value || ""; }
     toast("Sale updated");
   }else{
-    S.sales.push({ id: uid(), date: date, product: product, channel: $("s-channel").value, amount: round2(amount), hst: round2(hst), note: $("s-note").value.trim() });
+    S.sales.push({ id: uid(), date: date, product: product, channel: $("s-channel").value, amount: round2(amount), hst: round2(hst), note: $("s-note").value.trim(), customerId: $("s-customer").value || "", accountId: $("s-account").value || "" });
     toast("Sale saved");
   }
   save(); resetSaleForm(); renderAll();
@@ -726,13 +1259,194 @@ function saveExpense(){
   const hst = Math.max(0, num($("e-hst").value, 0));
   if(editExpId){
     const x = S.expenses.find(v => v.id === editExpId);
-    if(x){ x.date = date; x.category = $("e-category").value; x.amount = round2(amount); x.hst = round2(hst); x.product = $("e-product").value.trim(); x.note = $("e-note").value.trim(); }
+    if(x){ x.date = date; x.category = $("e-category").value; x.amount = round2(amount); x.hst = round2(hst); x.product = $("e-product").value.trim(); x.note = $("e-note").value.trim(); x.accountId = $("e-account").value || ""; }
     toast("Expense updated");
   }else{
-    S.expenses.push({ id: uid(), date: date, category: $("e-category").value, amount: round2(amount), hst: round2(hst), product: $("e-product").value.trim(), note: $("e-note").value.trim() });
+    S.expenses.push({ id: uid(), date: date, category: $("e-category").value, amount: round2(amount), hst: round2(hst), product: $("e-product").value.trim(), note: $("e-note").value.trim(), accountId: $("e-account").value || "" });
     toast("Expense saved");
   }
   save(); resetExpForm(); renderAll();
+}
+
+/* ============================== INVOICES & CUSTOMERS ============================== */
+function invItemRow(desc, amount){
+  const row = document.createElement("div");
+  row.className = "inv-item";
+  row.innerHTML = '<input type="text" class="inv-desc" placeholder="Item description" autocomplete="off" value="' + esc(desc || "") + '">'
+    + '<input type="number" class="inv-amt" inputmode="decimal" min="0" step="0.01" placeholder="0.00" value="' + (amount != null ? amount : "") + '">'
+    + '<button type="button" aria-label="Remove item">\u2715</button>';
+  row.querySelector("button").addEventListener("click", () => { row.remove(); updateInvTotals(); });
+  row.querySelector(".inv-amt").addEventListener("input", updateInvTotals);
+  return row;
+}
+function readInvItems(){
+  const items = [];
+  document.querySelectorAll("#inv-items .inv-item").forEach(row => {
+    const amt = num(row.querySelector(".inv-amt").value, NaN);
+    const desc = row.querySelector(".inv-desc").value.trim();
+    if(isFinite(amt) && amt > 0) items.push({ desc: desc || "Item", amount: round2(amt) });
+  });
+  return items;
+}
+function updateInvTotals(){
+  const t = invoiceTotals({ items: readInvItems() }, S.settings.hstRate);
+  $("inv-totals").textContent = "Total " + money(t.amount) + " (HST " + money(t.hst) + ")";
+}
+function resetInvForm(){
+  editInvId = null;
+  $("inv-form-title").textContent = "New invoice";
+  refreshTxSelects();
+  $("inv-customer").value = "";
+  $("inv-cust-name").value = "";
+  $("inv-new-cust").style.display = "none";
+  $("inv-date").value = todayStr();
+  const due = new Date(); due.setDate(due.getDate() + 14);
+  $("inv-due").value = monthStr(due) + "-" + String(due.getDate()).padStart(2, "0");
+  $("inv-items").innerHTML = "";
+  $("inv-items").appendChild(invItemRow("", null));
+  $("inv-items").appendChild(invItemRow("", null));
+  $("inv-note").value = "";
+  updateInvTotals();
+  $("btn-save-invoice").textContent = "Save invoice";
+  $("btn-cancel-inv-edit").style.display = "none";
+}
+function resolveInvCustomer(){
+  const sel = $("inv-customer").value;
+  if(sel === "__new"){
+    const name = $("inv-cust-name").value.trim();
+    if(!name){ toast("Enter the new customer name"); return null; }
+    const existing = S.customers.find(c => c.name.toLowerCase() === name.toLowerCase());
+    if(existing) return { id: existing.id, name: existing.name };
+    const c = { id: uid(), name: name, phone: "", email: "" };
+    S.customers.push(c);
+    return { id: c.id, name: c.name };
+  }
+  if(sel) return { id: sel, name: customerName(S, sel) };
+  return { id: "", name: "" };
+}
+function saveInvoice(){
+  const items = readInvItems();
+  if(!items.length){ toast("Add at least one item with an amount"); return; }
+  const date = $("inv-date").value;
+  const dueDate = $("inv-due").value;
+  if(!date){ toast("Pick an invoice date"); return; }
+  const cust = resolveInvCustomer();
+  if(cust === null) return;
+  const note = $("inv-note").value.trim();
+  if(editInvId){
+    const inv = S.invoices.find(x => x.id === editInvId);
+    if(!inv) return;
+    if(inv.paid){ toast("Mark the invoice unpaid before editing it"); return; }
+    inv.date = date; inv.dueDate = dueDate; inv.items = items;
+    inv.customerId = cust.id; inv.customerName = cust.name; inv.note = note;
+    toast("Invoice updated");
+  }else{
+    S.invoices.push({
+      id: uid(), number: nextInvoiceNumber(S), date: date, dueDate: dueDate,
+      items: items, customerId: cust.id, customerName: cust.name,
+      note: note, paid: false, paidSaleId: ""
+    });
+    S.invSeq = (S.invSeq || 1) + 1;
+    toast("Invoice saved");
+  }
+  save(); resetInvForm(); renderAll();
+}
+function startEditInvoice(id){
+  const inv = S.invoices.find(x => x.id === id);
+  if(!inv) return;
+  if(inv.paid){ toast("Mark the invoice unpaid before editing it"); return; }
+  editInvId = id;
+  $("inv-form-title").textContent = "Edit invoice " + inv.number;
+  refreshTxSelects();
+  $("inv-customer").value = inv.customerId || "";
+  $("inv-new-cust").style.display = "none";
+  $("inv-date").value = inv.date;
+  $("inv-due").value = inv.dueDate || "";
+  $("inv-items").innerHTML = "";
+  inv.items.forEach(it => $("inv-items").appendChild(invItemRow(it.desc, it.amount)));
+  $("inv-note").value = inv.note || "";
+  updateInvTotals();
+  $("btn-save-invoice").textContent = "Save changes";
+  $("btn-cancel-inv-edit").style.display = "";
+  switchTab("invoices");
+  window.scrollTo(0, 0);
+}
+function markInvoicePaid(id, paid){
+  const inv = S.invoices.find(x => x.id === id);
+  if(!inv) return;
+  if(paid && !inv.paid){
+    const t = invoiceTotals(inv, S.settings.hstRate);
+    const first = (inv.items[0] && inv.items[0].desc) || "Invoice";
+    const sale = {
+      id: uid(), date: todayStr(), product: inv.number + " \u00b7 " + first,
+      channel: "Invoice", amount: t.amount, hst: t.hst,
+      note: (inv.customerId ? customerName(S, inv.customerId) : (inv.customerName || "No customer")) + " \u00b7 paid " + inv.number,
+      customerId: inv.customerId || "", accountId: S.accounts.length ? S.accounts[0].id : ""
+    };
+    S.sales.push(sale);
+    inv.paid = true;
+    inv.paidSaleId = sale.id;
+    toast("Invoice marked paid \u2014 sale recorded");
+  }else if(!paid && inv.paid){
+    if(inv.paidSaleId) S.sales = S.sales.filter(s => s.id !== inv.paidSaleId);
+    inv.paid = false;
+    inv.paidSaleId = "";
+    toast("Invoice marked unpaid \u2014 sale removed");
+  }
+  save(); renderAll();
+}
+function deleteInvoice(id){
+  const inv = S.invoices.find(x => x.id === id);
+  if(!inv) return;
+  if(!confirm("Delete invoice " + inv.number + (inv.paid ? " (paid \u2014 its sale will be removed too)" : "") + "?")) return;
+  if(inv.paidSaleId) S.sales = S.sales.filter(s => s.id !== inv.paidSaleId);
+  S.invoices = S.invoices.filter(x => x.id !== id);
+  save(); renderAll();
+  toast("Invoice deleted");
+}
+function addCustomer(){
+  const name = $("cust-name").value.trim();
+  if(!name){ toast("Enter a customer name"); return; }
+  if(S.customers.some(c => c.name.toLowerCase() === name.toLowerCase())){ toast("That customer already exists"); return; }
+  S.customers.push({ id: uid(), name: name, phone: $("cust-phone").value.trim(), email: $("cust-email").value.trim() });
+  $("cust-name").value = ""; $("cust-phone").value = ""; $("cust-email").value = "";
+  save(); renderAll();
+  toast("Customer added");
+}
+function buildInvoicePdf(inv){
+  if(!isPro()){ proUpsell("Invoice PDF"); return null; }
+  const t = invoiceTotals(inv, S.settings.hstRate);
+  const doc = newDoc(); if(!doc) return null;
+  const cust = inv.customerId ? customerName(S, inv.customerId) : (inv.customerName || "No customer");
+  let y = pdfHeader(doc, "Invoice " + inv.number, S.settings.bizName + "  \u00b7  " + inv.date);
+  y = pdfLine(doc, y, "Bill to", cust);
+  y = pdfLine(doc, y, "Due date", inv.dueDate || "\u2014");
+  y = pdfLine(doc, y, "Status", invoiceStatus(inv));
+  y += 8;
+  doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text("Items", 40, y); y += 22;
+  doc.setFont("helvetica", "normal"); doc.setFontSize(11);
+  (inv.items || []).forEach(it => {
+    if(y > 770){ doc.addPage(); y = 50; }
+    doc.text((it.desc || "Item").substring(0, 52), 40, y);
+    doc.text(money(it.amount), 555, y, { align: "right" });
+    y += 18;
+  });
+  y += 8;
+  y = pdfLine(doc, y, "Total (incl. HST)", money(t.amount), true);
+  y = pdfLine(doc, y, "HST included", money(t.hst));
+  if(inv.note){ y += 8; doc.setFont("helvetica", "normal"); doc.setFontSize(11); doc.text(inv.note.substring(0, 90), 40, y); }
+  doc.setFontSize(10); doc.setTextColor(107, 114, 128);
+  doc.text("Generated by SME Ledger \u00b7 All amounts in CAD", 40, 800);
+  return doc;
+}
+function exportInvoicePdf(id){
+  const inv = S.invoices.find(x => x.id === id);
+  if(!inv) return false;
+  const doc = buildInvoicePdf(inv);
+  if(!doc) return false;
+  doc.save("sme-ledger-" + inv.number.toLowerCase() + ".pdf");
+  toast("Invoice PDF downloaded");
+  return true;
 }
 
 /* ============================== PDF EXPORTS (Pro) ============================== */
@@ -866,6 +1580,20 @@ function wire(){
   });
   $("btn-csv").addEventListener("click", exportMonthCsv);
   $("btn-month-pdf").addEventListener("click", exportMonthPdf);
+  $("btn-add-account").addEventListener("click", () => {
+    const name = $("acct-name").value.trim();
+    if(!name){ toast("Enter an account name"); return; }
+    S.accounts.push({ id: uid(), name: name, type: $("acct-type").value, opening: Math.max(0, num($("acct-opening").value, 0)), adjustments: [] });
+    $("acct-name").value = ""; $("acct-opening").value = "";
+    save(); renderAll();
+    toast("Account added");
+  });
+  document.querySelectorAll("#inv-filter button").forEach(b => b.addEventListener("click", () => { invFilter = b.dataset.f; renderInvoices(); }));
+  $("inv-customer").addEventListener("change", e => { $("inv-new-cust").style.display = e.target.value === "__new" ? "" : "none"; });
+  $("btn-add-item").addEventListener("click", () => { $("inv-items").appendChild(invItemRow("", null)); });
+  $("btn-save-invoice").addEventListener("click", saveInvoice);
+  $("btn-cancel-inv-edit").addEventListener("click", resetInvForm);
+  $("btn-add-customer").addEventListener("click", addCustomer);
   $("btn-save-settings").addEventListener("click", () => {
     const name = $("set-biz").value.trim();
     const rate = num($("set-hst").value, 13);
@@ -892,10 +1620,11 @@ function init(){
   load();
   resetSaleForm();
   resetExpForm();
+  resetInvForm();
   wire();
   renderAll();
   const h = (location.hash || "").replace("#", "");
-  if(["dashboard", "add", "records", "tax", "settings"].includes(h)) switchTab(h);
+  if(["dashboard", "add", "records", "invoices", "tax", "settings"].includes(h)) switchTab(h);
   if(new URLSearchParams(location.search).get("selftest") === "1") runSelfTest();
 }
 
@@ -948,6 +1677,47 @@ function runSelfTest(){
     check("CSV contains Fees expense", csv.indexOf("Fees") !== -1);
     check("HST portion 13% of 113 = 13", Math.abs(hstPortion(113, 13) - 13) < 0.001);
     check("jsPDF loaded", !!jspdfLib());
+    // v1.1: chart data
+    const series = monthlySeries(T, new Date(2026, 10, 15));
+    check("Series has 12 months", series.length === 12);
+    check("Series last month is Nov 2026", series[11].ym === "2026-11" && series[11].revenue === 170);
+    check("Series Oct 2026 revenue 35 profit 30", series[10].revenue === 35 && series[10].profit === 30);
+    check("Series Dec 2025 empty", series[0].revenue === 0 && series[0].profit === 0);
+    const chT = channelTotals(T, "2026-11");
+    check("Channel totals Marketplace 85", chT.length === 2 && chT.find(c => c.label === "Marketplace").value === 85);
+    const catT = categoryTotals(T, "2026-11");
+    check("Category totals Materials 40", catT.length === 2 && catT.find(c => c.label === "Materials").value === 40);
+    // v1.1: invoices
+    const inv = { id: "i1", number: "INV-0001", date: "2026-11-10", dueDate: "2026-11-24", items: [{ desc: "Dollhouse", amount: 85 }, { desc: "Tumbler", amount: 35 }], customerId: "c1", customerName: "Ada", note: "", paid: false, paidSaleId: "" };
+    const it = invoiceTotals(inv, 13);
+    check("Invoice total 120", it.amount === 120);
+    check("Invoice HST 13.81", it.hst === 13.81);
+    check("Invoice unpaid before due", invoiceStatus(inv, "2026-11-15") === "unpaid");
+    check("Invoice overdue after due", invoiceStatus(inv, "2026-11-25") === "overdue");
+    inv.paid = true;
+    check("Invoice paid status", invoiceStatus(inv, "2026-11-25") === "paid");
+    inv.paid = false;
+    // v1.1: customers
+    const T2 = Object.assign({}, T, { customers: [{ id: "c1", name: "Ada", phone: "", email: "" }], invoices: [inv], sales: T.sales.map(s => Object.assign({}, s, { customerId: s.id === "a" ? "c1" : "" })) });
+    const ct2 = customerTotals(T2, "c1", 13);
+    check("Customer revenue 85", ct2.revenue === 85);
+    check("Customer outstanding 120", ct2.outstanding === 120);
+    // v1.1: accounts
+    const acct = { id: "a1", name: "Cash", type: "Cash", opening: 100, adjustments: [{ id: "j1", date: "2026-11-01", amount: -20, note: "" }] };
+    const T3 = Object.assign({}, T, { accounts: [acct], sales: T.sales.map(s => Object.assign({}, s, { accountId: "a1" })), expenses: T.expenses.map(x => Object.assign({}, x, { accountId: "a1" })) });
+    check("Account balance 100+205-55-20=230", accountBalance(T3, acct) === 230);
+    // v1.1: migration of v1.0 saved data (no customers/invoices/accounts keys)
+    const oldRaw = JSON.stringify({ settings: { bizName: "Old Biz", hstRate: 13 }, sales: [{ id: "z", date: "2026-11-05", product: "Old", channel: "Website", amount: 50, hst: 5.75, note: "" }], expenses: [], pro: false, seq: 5 });
+    const savedRaw = localStorage.getItem(LS_KEY);
+    localStorage.setItem(LS_KEY, oldRaw);
+    load();
+    check("Migration keeps old sale", S.sales.length === 1 && S.sales[0].product === "Old");
+    check("Migration seeds customers/invoices", Array.isArray(S.customers) && Array.isArray(S.invoices));
+    check("Migration seeds one account", S.accounts.length === 1 && S.accounts[0].name === "Cash");
+    check("Migration keeps invSeq", S.invSeq === 1);
+    if(savedRaw) localStorage.setItem(LS_KEY, savedRaw); else localStorage.removeItem(LS_KEY);
+    load();
+    check("Migration restore leaves app empty", S.sales.length === 0 && S.invoices.length === 0);
     // Pro gate (in-memory only, restores original flag)
     const origPro = S.pro;
     S.pro = false;
@@ -963,9 +1733,14 @@ function runSelfTest(){
     check("Month PDF builds (pages>=1)", !!md && md.getNumberOfPages() >= 1);
     const cd = buildCraPdf();
     check("CRA PDF builds (pages>=1)", !!cd && cd.getNumberOfPages() >= 1);
+    const ivd = buildInvoicePdf(inv);
+    check("Invoice PDF builds (pages>=1)", !!ivd && ivd.getNumberOfPages() >= 1);
+    S.pro = false;
+    check("Free: invoice PDF blocked", buildInvoicePdf(inv) === null);
+    S.pro = true;
     S.pro = origPro; save(); renderAll();
     // DOM / navigation checks
-    check("Tabs exist (5)", document.querySelectorAll("nav.tabs button").length === 5);
+    check("Tabs exist (6)", document.querySelectorAll("nav.tabs button").length === 6);
     switchTab("records");
     check("Records tab activates", $("tab-records").classList.contains("active"));
     switchTab("settings");
@@ -989,8 +1764,43 @@ function runSelfTest(){
     check("UI: dashboard profit $45.00", $("st-profit").textContent === "$45.00");
     check("UI: dashboard HST net $5.18", $("st-hst").textContent === "$5.18");
     check("UI: CSV has header + 2 rows", csvFor(S, "2026-11").split("\r\n").length === 3);
-    S.sales = []; S.expenses = []; save(); renderAll();
-    check("UI: cleanup leaves app empty", S.sales.length === 0 && S.expenses.length === 0);
+    // UI: customers + invoices + accounts
+    $("cust-name").value = "Ada Lovelace"; $("cust-phone").value = "416-555-0100"; $("cust-email").value = "";
+    addCustomer();
+    check("UI: customer added", S.customers.length === 1 && S.customers[0].name === "Ada Lovelace");
+    const adaId = S.customers[0].id;
+    resetInvForm();
+    $("inv-customer").value = adaId;
+    $("inv-date").value = "2026-11-10"; $("inv-due").value = "2026-11-24";
+    const rows = document.querySelectorAll("#inv-items .inv-item");
+    rows[0].querySelector(".inv-desc").value = "Dollhouse"; rows[0].querySelector(".inv-amt").value = "85";
+    rows[1].querySelector(".inv-desc").value = "Tumbler"; rows[1].querySelector(".inv-amt").value = "35";
+    updateInvTotals();
+    check("UI: invoice totals preview $120.00", $("inv-totals").textContent.indexOf("$120.00") !== -1);
+    saveInvoice();
+    check("UI: invoice saved INV-0001", S.invoices.length === 1 && S.invoices[0].number === "INV-0001");
+    const invId = S.invoices[0].id;
+    check("UI: invoice is unpaid", invoiceStatus(S.invoices[0], "2026-11-15") === "unpaid");
+    markInvoicePaid(invId, true);
+    check("UI: paid invoice creates a sale", S.sales.length === 2 && S.sales.some(s => s.channel === "Invoice" && s.amount === 120));
+    check("UI: customer revenue 120 after pay", customerTotals(S, adaId, 13).revenue === 120);
+    markInvoicePaid(invId, false);
+    check("UI: unpaid invoice removes the sale", S.sales.length === 1);
+    // UI: accounts
+    check("UI: one Cash account seeded", S.accounts.length === 1);
+    const acctId = S.accounts[0].id;
+    openAcctId = acctId; renderAccounts();
+    $("adj-amt-" + acctId).value = "50"; $("adj-note-" + acctId).value = "Float";
+    adjustAccount(acctId, 1);
+    check("UI: account balance 95 after adjust", accountBalance(S, S.accounts[0]) === 95);
+    // UI: charts draw without throwing
+    dashMonth = "2026-11"; renderDashboard();
+    check("UI: charts drawn", !!$("ch-rev-exp").width && $("ch-rev-exp").width > 0);
+    check("UI: invoices tab activates", (switchTab("invoices"), $("tab-invoices").classList.contains("active")));
+    check("UI: invoice list shows INV-0001", $("inv-list").innerHTML.indexOf("INV-0001") !== -1);
+    switchTab("dashboard");
+    S.sales = []; S.expenses = []; S.invoices = []; S.customers = []; S.accounts = [defaultAccount()]; S.invSeq = 1; save(); renderAll();
+    check("UI: cleanup leaves app empty", S.sales.length === 0 && S.expenses.length === 0 && S.invoices.length === 0 && S.customers.length === 0);
   }catch(err){
     out.push("FAIL  exception: " + err.message);
   }

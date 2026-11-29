@@ -7,15 +7,28 @@ Ontario rate of 13% and is editable in Settings.
 
 Live: https://pappyakins.github.io/sme-ledger/
 
-## What is in v1.0
+## What is in v1.1
 
 ### Free
 - Add a sale: date, product/item, channel (Marketplace, Website, In person,
-  Other), amount (incl. HST), HST collected, note.
+  Other), amount (incl. HST), HST collected, note. A sale can be linked to
+  a customer and to a cash/bank account.
 - Add an expense: date, category (Materials, Fees, Shipping, Supplies,
-  Other), amount (incl. HST), HST paid, optional product link, note.
+  Other), amount (incl. HST), HST paid, optional product link, note. An
+  expense can be linked to a cash/bank account.
 - Dashboard: revenue, expenses, profit and net HST for the selected month
   plus all-time totals, month picker, recent transactions.
+- Statistics charts on the dashboard: revenue vs expenses and profit trend
+  over the last 12 months, sales by channel and expenses by category for
+  the selected month. Drawn on canvas, no network calls, and they show a
+  friendly empty message when there is no data yet.
+- Cash & bank: accounts with an opening balance. Balance = opening balance
+  + sales into the account - expenses out of it + manual adjustments.
+- Invoicing: create an invoice from items, track unpaid / paid / overdue,
+  mark paid (which records the sale in your ledger) or unpaid (which
+  removes that sale). Invoice numbers run INV-0001, INV-0002, ...
+- Customers: name, phone and email, with totals (sales revenue, paid
+  invoices, outstanding) and a per-customer history of sales and invoices.
 - HST tracking: HST collected on sales, HST paid on expenses, net HST.
 - Transactions list with edit and delete, filter by sales/expenses and month.
 - Monthly summary and CSV export of the month's transactions.
@@ -25,6 +38,7 @@ Live: https://pappyakins.github.io/sme-ledger/
   expenses, units sold. Expenses with no product link are reported
   separately and are never guessed into a product.
 - Monthly summary PDF.
+- Invoice PDF.
 - CRA tax documents pack: a year-end summary laid out like the T2125
   (gross sales, cost of goods sold, gross profit, expenses by category, net
   income) plus an HST summary, as a PDF. It is a document to give to an
@@ -41,9 +55,11 @@ PDF library (`jspdf.umd.min.js`) is bundled locally.
 ## Self-test
 
 Open `index.html?selftest=1`. It checks the dashboard math, product
-breakdown, T2125 summary, CSV rows, the Pro gate and PDF building against
-synthetic in-memory data (never saved), and prints PASS/FAIL at the bottom
-of the page. No sample data is ever stored: the app starts empty.
+breakdown, T2125 summary, CSV rows, the Pro gate and PDF building, plus
+the v1.1 chart data, invoice and customer math, account balances and the
+v1.0-to-v1.1 data migration, against synthetic in-memory data (never
+saved), and prints PASS/FAIL at the bottom of the page. No sample data is
+ever stored: the app starts empty.
 
 ## Notes
 
